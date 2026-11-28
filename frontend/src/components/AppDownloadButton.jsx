@@ -42,7 +42,7 @@ export const AppDownloadButton = ({
       >
         <SmartphoneIcon size={16} className="app-dl-icon" />
         <span className="app-dl-label">Get App</span>
-        <span className="app-dl-badge">v1.2.2</span>
+        <span className="app-dl-badge">v1.3.1</span>
       </button>
 
       {isOpen && (
@@ -75,7 +75,7 @@ export const AppDownloadButton = ({
                 <div className="app-dl-platform-meta">
                   <div className="app-dl-platform-name">
                     <strong>Android</strong>
-                    <span className="app-dl-ver-chip">v1.2.2</span>
+                    <span className="app-dl-ver-chip">v1.3.1</span>
                   </div>
                   <span className="app-dl-platform-desc">Direct APK • Android 7.0+</span>
                 </div>

@@ -864,7 +864,7 @@ export const Login = () => {
               href="https://mydeepwork.in/downloads/MyDeepWork.apk"
               download="MyDeepWork.apk"
               className="login-app-card android"
-              title="Download Android APK (v1.2.2)"
+              title="Download Android APK (v1.3.1)"
             >
               <div className="login-app-card-icon android">
                 <AndroidIcon size={20} />
@@ -872,7 +872,7 @@ export const Login = () => {
               <div className="login-app-card-info">
                 <div className="login-app-card-title">
                   <strong>Download APK</strong>
-                  <span className="login-app-ver">v1.2.2</span>
+                  <span className="login-app-ver">v1.3.1</span>
                 </div>
                 <span className="login-app-card-sub">Android Release</span>
               </div>

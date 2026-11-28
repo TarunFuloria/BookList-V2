@@ -16,7 +16,7 @@ import {
   Keyboard,
 } from 'react-native';
 import Svg, { Rect, Circle, Path } from 'react-native-svg';
-import { X, Send, ChevronRight, Sparkles, MessageSquare } from 'lucide-react-native';
+import { X, Send, ChevronRight, Sparkles, MessageSquare, BellOff } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../context/AppContext';
 import { useKeyboard } from '../hooks/useKeyboard';
@@ -64,6 +64,11 @@ export const FloatingAIBuddy = () => {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [buddyTab, setBuddyTab] = useState('foryou'); // 'foryou' | 'chat'
+  const [showInitialBubble, setShowInitialBubble] = useState(false);
+  const [bubbleDismissed, setBubbleDismissed] = useState(false);
+  const [snoozedUntil, setSnoozedUntil] = useState(null);
+  const hasShownInitialBubbleRef = useRef(false);
+  const bubbleAnim = useRef(new Animated.Value(0)).current;
   const [suggestions, setSuggestions] = useState({
     needsYou: [],
     ideas: [],
@@ -166,6 +171,8 @@ export const FloatingAIBuddy = () => {
           // If was a tap rather than drag:
           if (!isDraggingRef.current && Math.abs(gestureState.dx) < 6 && Math.abs(gestureState.dy) < 6) {
             try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+            setShowInitialBubble(false);
+            setBubbleDismissed(true);
             setModalVisible(true);
             return;
           }
@@ -198,6 +205,59 @@ export const FloatingAIBuddy = () => {
       }),
     [windowWidth, windowHeight]
   );
+
+  const isSnoozed = snoozedUntil && Date.now() < snoozedUntil;
+
+  // Show suggestions float card once when user opens the app
+  useEffect(() => {
+    if (
+      session &&
+      !hasShownInitialBubbleRef.current &&
+      !modalVisible &&
+      !bubbleDismissed &&
+      !isSnoozed &&
+      suggestions.topAlert
+    ) {
+      hasShownInitialBubbleRef.current = true;
+      setShowInitialBubble(true);
+      Animated.spring(bubbleAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 70,
+        friction: 9,
+      }).start();
+    }
+  }, [session, modalVisible, bubbleDismissed, isSnoozed, suggestions.topAlert, bubbleAnim]);
+
+  // Auto-hide after a few seconds
+  useEffect(() => {
+    if (!showInitialBubble) return;
+    const hideTimer = setTimeout(() => {
+      setShowInitialBubble(false);
+      setBubbleDismissed(true);
+    }, 6000);
+    return () => clearTimeout(hideTimer);
+  }, [showInitialBubble]);
+
+  const handleCloseBubble = () => {
+    setShowInitialBubble(false);
+    setBubbleDismissed(true);
+  };
+
+  const handleSnoozeBubble = () => {
+    setSnoozedUntil(Date.now() + 30 * 60 * 1000);
+    setShowInitialBubble(false);
+    setBubbleDismissed(true);
+  };
+
+  const handleOpenInsightsFromBubble = () => {
+    setShowInitialBubble(false);
+    setBubbleDismissed(true);
+    setBuddyTab('foryou');
+    setModalVisible(true);
+  };
+
+  const showBubble = showInitialBubble && !modalVisible && !bubbleDismissed && !isSnoozed;
 
   const unreadCount = (suggestions.needsYou?.length || 0) + (suggestions.ideas?.length || 0);
 
@@ -268,6 +328,86 @@ export const FloatingAIBuddy = () => {
 
   return (
     <>
+      {/* Floating Brief Suggestion Card (shows once on app open for a few seconds) */}
+      {showBubble && suggestions.topAlert && (
+        <Animated.View
+          style={[
+            styles.floatBubbleContainer,
+            {
+              backgroundColor: colors.panel,
+              borderColor: colors.line,
+              opacity: bubbleAnim,
+              transform: [
+                {
+                  scale: bubbleAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.9, 1],
+                  }),
+                },
+                {
+                  translateY: bubbleAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [10, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <View style={styles.floatBubbleHeader}>
+            <View style={[styles.floatBubbleIconCircle, { backgroundColor: colors.soft }]}>
+              <Sparkles size={17} color={colors.ink} />
+            </View>
+            <View style={styles.floatBubbleTextCol}>
+              <Text style={[styles.floatBubbleTitle, { color: colors.ink }]} numberOfLines={2}>
+                {suggestions.topAlert.title || 'Your brief for today'}
+              </Text>
+              <Text style={[styles.floatBubbleDesc, { color: colors.muted }]} numberOfLines={3}>
+                {suggestions.topAlert.description}
+              </Text>
+            </View>
+            <View style={styles.floatBubbleActions}>
+              <TouchableOpacity
+                onPress={handleSnoozeBubble}
+                style={styles.floatBubbleIconBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+                accessibilityLabel="Snooze suggestion"
+              >
+                <BellOff size={16} color={colors.muted} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleCloseBubble}
+                style={styles.floatBubbleIconBtn}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 8 }}
+                accessibilityLabel="Close suggestion"
+              >
+                <X size={16} color={colors.muted} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.floatBubbleCta}
+            onPress={handleOpenInsightsFromBubble}
+            activeOpacity={0.85}
+          >
+            <Sparkles size={15} color="#ffffff" />
+            <Text style={styles.floatBubbleCtaText}>AI insights</Text>
+          </TouchableOpacity>
+
+          <View
+            style={[
+              styles.floatBubblePointer,
+              {
+                backgroundColor: colors.panel,
+                borderRightColor: colors.line,
+                borderBottomColor: colors.line,
+              },
+            ]}
+          />
+        </Animated.View>
+      )}
+
       {/* Floating AI Mascot Button */}
       <Animated.View
         style={[
@@ -606,6 +746,83 @@ export const FloatingAIBuddy = () => {
 };
 
 const styles = StyleSheet.create({
+  floatBubbleContainer: {
+    position: 'absolute',
+    right: 16,
+    bottom: 172,
+    width: 310,
+    maxWidth: '88%',
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 15,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.18,
+    shadowRadius: 18,
+    elevation: 12,
+    zIndex: 9998,
+  },
+  floatBubbleHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 14,
+  },
+  floatBubbleIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  floatBubbleTextCol: {
+    flex: 1,
+  },
+  floatBubbleTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  floatBubbleDesc: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 3,
+  },
+  floatBubbleActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  floatBubbleIconBtn: {
+    padding: 4,
+    borderRadius: 6,
+  },
+  floatBubbleCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e13b35',
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    gap: 7,
+  },
+  floatBubbleCtaText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  floatBubblePointer: {
+    position: 'absolute',
+    bottom: -8,
+    right: 22,
+    width: 14,
+    height: 14,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    transform: [{ rotate: '45deg' }],
+  },
   floatingContainer: {
     position: 'absolute',
     top: 0,
