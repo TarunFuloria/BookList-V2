@@ -1,0 +1,49 @@
+directories:
+  output: dist-output
+  buildResources: build
+appId: in.wowos.mydeepwork
+productName: MyDeepwork
+copyright: Copyright © 2025 MyDeepwork
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  icon: assets/icon.ico
+  requestedExecutionLevel: asInvoker
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MyDeepwork
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  installerHeaderIcon: assets/icon.ico
+  include: installer.nsh
+  license: LICENSE.txt
+mac:
+  target:
+    - dmg
+  icon: assets/icon.icns
+  category: public.app-category.productivity
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: assets/icon.png
+  category: Office
+files:
+  - filter:
+      - main.js
+      - preload.js
+      - assets/**/*
+      - node_modules/**/*
+      - '!node_modules/.cache'
+      - '!node_modules/**/*.map'
+extraResources: []
+publish: null
+electronVersion: 33.4.11

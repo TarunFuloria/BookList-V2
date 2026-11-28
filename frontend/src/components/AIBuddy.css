@@ -1,0 +1,707 @@
+/* ==========================================================================
+   AI Buddy Component Styles (Matching Screenshot 1 & 2)
+   ========================================================================== */
+
+/* Fixed bottom-right container */
+.ai-buddy-container {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1040;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none; /* children enable pointer events */
+}
+
+.ai-buddy-container * {
+  box-sizing: border-box;
+}
+
+/* --------------------------------------------------------------------------
+   Floating Mascot & Speech Bubble Tooltip (Screenshot 2)
+   -------------------------------------------------------------------------- */
+.ai-buddy-mascot-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+
+/* Floating Speech Bubble */
+.ai-buddy-bubble {
+  position: relative;
+  width: 330px;
+  max-width: calc(100vw - 36px);
+  background: var(--panel, #ffffff);
+  color: var(--ink, #1f2937);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.16);
+  margin-bottom: 12px;
+  animation: bubblePop 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: bottom right;
+  pointer-events: auto; /* enable clicks inside bubble */
+}
+
+@keyframes bubblePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.85) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Speech bubble bottom arrow pointing to mascot */
+.ai-buddy-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  right: 22px;
+  width: 16px;
+  height: 16px;
+  background: var(--panel, #ffffff);
+  border-right: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  transform: rotate(45deg);
+}
+
+.abb-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.abb-icon-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft, #f3f4f6);
+  display: grid;
+  place-items: center;
+  color: var(--ink, #1f2937);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.abb-title-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.abb-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink, #111827);
+  line-height: 1.3;
+}
+
+.abb-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.abb-icon-btn {
+  background: none;
+  border: none;
+  color: var(--muted, #9ca3af);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  transition: all 0.15s ease;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.abb-icon-btn:hover {
+  background: var(--soft, rgba(0, 0, 0, 0.05));
+  color: var(--ink, #111827);
+}
+
+.abb-desc {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--muted, #6b7280);
+}
+
+.abb-cta-btn {
+  width: 100%;
+  padding: 10px 16px;
+  background: #e13b35;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.abb-cta-btn:hover {
+  background: #c82d28;
+  transform: translateY(-1px);
+}
+
+/* Mascot Button */
+.ai-buddy-mascot-btn {
+  position: relative;
+  background: var(--panel, #ffffff);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  cursor: pointer;
+  outline: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.ai-buddy-mascot-btn:hover {
+  transform: scale(1.08) translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.ai-buddy-mascot-btn:active {
+  transform: scale(0.96);
+}
+
+.ab-sparkles {
+  display: none;
+}
+
+@keyframes sparkleTwinkle {
+  0% { transform: scale(0.9) rotate(0deg); opacity: 0.8; }
+  100% { transform: scale(1.15) rotate(15deg); opacity: 1; }
+}
+
+.ab-badge {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 20px;
+  height: 20px;
+  background: #dc2626;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+/* --------------------------------------------------------------------------
+   Full Buddy Panel (Screenshot 1)
+   -------------------------------------------------------------------------- */
+.ai-buddy-panel {
+  position: relative;
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  height: 590px;
+  max-height: calc(100vh - 80px);
+  background: var(--panel, #ffffff);
+  color: var(--ink, #1f2937);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  animation: panelSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: bottom right;
+}
+
+.ai-buddy-panel.expanded {
+  width: 580px;
+  height: 720px;
+}
+
+@keyframes panelSlideIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Header */
+.abp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.06));
+}
+
+.abp-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.abp-avatar-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--soft, #f3f4f6);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line, rgba(0,0,0,0.08));
+}
+
+.abp-user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.abp-greeting {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink, #111827);
+  line-height: 1.25;
+}
+
+.abp-status {
+  font-size: 0.76rem;
+  color: var(--muted, #6b7280);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.abp-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  display: inline-block;
+}
+
+.abp-header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.abp-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: none;
+  border: none;
+  color: var(--muted, #6b7280);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 0.95rem;
+  transition: all 0.15s ease;
+}
+
+.abp-icon-btn:hover {
+  background: var(--soft, rgba(0, 0, 0, 0.05));
+  color: var(--ink, #111827);
+}
+
+/* Tabs switcher (For you / Chat) */
+.abp-tabs-bar {
+  padding: 8px 18px;
+  background: var(--soft, #f9fafb);
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.06));
+}
+
+.abp-tabs {
+  display: flex;
+  background: var(--panel, #ffffff);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.06));
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.abp-tab {
+  flex: 1;
+  padding: 7px 12px;
+  background: none;
+  border: none;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--muted, #6b7280);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.abp-tab.active {
+  background: var(--panel, #ffffff);
+  color: var(--ink, #111827);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.abp-tab-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.abp-tab.active .abp-tab-badge {
+  background: #111827;
+  color: #ffffff;
+}
+
+/* Connected apps bar */
+.abp-apps-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  font-size: 0.78rem;
+  color: var(--muted, #6b7280);
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.06));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.abp-apps-chips {
+  display: flex;
+  gap: 6px;
+}
+
+.abp-app-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  background: var(--soft, #f9fafb);
+  color: var(--ink, #111827);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.abp-app-check {
+  color: #10b981;
+  font-size: 0.8rem;
+}
+
+/* Scrollable Content Body */
+.abp-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Section styling (Needs you / Ideas) */
+.abp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.abp-section-header {
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--ink, #111827);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.abp-item-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.abp-item-card:hover {
+  background: var(--soft, #f9fafb);
+  border-color: var(--line, rgba(0, 0, 0, 0.06));
+}
+
+.abp-item-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+.abp-item-dot.dot-amber {
+  background: #f59e0b;
+}
+
+.abp-item-dot.dot-black {
+  background: #1f2937;
+}
+
+.abp-item-dot.dot-red {
+  background: #ef4444;
+}
+
+.abp-item-dot.dot-blue {
+  background: #3b82f6;
+}
+
+.abp-item-dot.dot-green {
+  background: #10b981;
+}
+
+.abp-item-icon {
+  font-size: 0.95rem;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.abp-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.abp-item-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink, #111827);
+  line-height: 1.3;
+}
+
+.abp-item-sub {
+  font-size: 0.8rem;
+  color: var(--muted, #6b7280);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.abp-item-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent, #0f766e);
+  margin-top: 4px;
+}
+
+.abp-item-arrow {
+  font-size: 1rem;
+  color: var(--muted, #9ca3af);
+  align-self: center;
+  flex-shrink: 0;
+}
+
+/* Chat view tab */
+.abp-chat-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.abp-chat-history {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.abp-chat-bubble {
+  display: flex;
+  gap: 10px;
+  max-width: 88%;
+}
+
+.abp-chat-bubble.user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+
+.abp-chat-bubble.assistant {
+  align-self: flex-start;
+}
+
+.abp-chat-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--soft, #f3f4f6);
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.abp-chat-text {
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.abp-chat-bubble.user .abp-chat-text {
+  background: var(--accent, #0f766e);
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.abp-chat-bubble.assistant .abp-chat-text {
+  background: var(--soft, #f3f4f6);
+  color: var(--ink, #111827);
+  border-bottom-left-radius: 4px;
+}
+
+.abp-chat-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 14px;
+  background: var(--ink, #111827);
+  margin-left: 2px;
+  vertical-align: middle;
+  animation: cursorBlink 0.8s infinite;
+}
+
+@keyframes cursorBlink {
+  50% { opacity: 0; }
+}
+
+.abp-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.abp-quick-chip {
+  background: var(--soft, #f3f4f6);
+  color: var(--ink, #111827);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.abp-quick-chip:hover {
+  background: color-mix(in srgb, var(--accent, #0f766e) 15%, var(--soft, #f3f4f6));
+  border-color: var(--accent, #0f766e);
+}
+
+/* Bottom Input Bar (Available on both tabs) */
+.abp-input-bar {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line, rgba(0, 0, 0, 0.06));
+  background: var(--panel, #ffffff);
+}
+
+.abp-input-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--soft, #f9fafb);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  border-radius: 999px;
+  padding: 4px 6px 4px 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.abp-input-form:focus-within {
+  border-color: var(--accent, #0f766e);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0f766e) 15%, transparent);
+}
+
+.abp-input-icon {
+  color: var(--muted, #9ca3af);
+  font-size: 0.95rem;
+}
+
+.abp-input-field {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 0.88rem;
+  color: var(--ink, #111827);
+  padding: 6px 0;
+  font-family: inherit;
+}
+
+.abp-input-field::placeholder {
+  color: var(--muted, #9ca3af);
+}
+
+.abp-send-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent, #0f766e);
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  flex-shrink: 0;
+}
+
+.abp-send-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.abp-send-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+}

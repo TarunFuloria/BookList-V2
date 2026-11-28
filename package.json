@@ -1,0 +1,21 @@
+{
+  "name": "booklist-version2",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "server": "node --watch backend/src/server.js",
+    "client": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "start": "node backend/src/server.js",
+    "mcp": "node backend/src/mcp/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.1",
+    "firebase": "^13.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^25.1.0"
+  }
+}
