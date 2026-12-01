@@ -258,22 +258,38 @@ export const AppProvider = ({ children }) => {
     }
   });
 
-  const [ui, setUi] = useState(() => ({
-    viewing: true,
-    adding: false,
-    showDone: true,
-    confirm: false,
-    menu: false,
-    sharing: false,
-    publishing: false,
-    admin: false,
-    collapsed,
-    drawer: false,
-    onlineModal: false
-  }));
+  const [ui, setUi] = useState(() => {
+    // Mobile master-detail: refresh/load should show all-lists / all-notes (sidebar),
+    // not jump straight into a detail pane.
+    const mobile = typeof window !== 'undefined' && window.innerWidth <= 960;
+    return {
+      viewing: mobile ? false : true,
+      adding: false,
+      showDone: true,
+      confirm: false,
+      menu: false,
+      sharing: false,
+      publishing: false,
+      admin: false,
+      collapsed,
+      drawer: false,
+      onlineModal: false
+    };
+  });
 
   const [route, setRoute] = useState(parseRoute);
   const lastWorkspaceTabRef = useRef('lists');
+
+  // On refresh, drop leftover modalView so mobile always lands on the master list.
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.innerWidth > 960) return;
+    if (window.history.state?.modalView) {
+      try {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search + window.location.hash);
+      } catch { /* ignore */ }
+    }
+    setUi((prev) => (prev.viewing || prev.drawer ? { ...prev, viewing: false, drawer: false } : prev));
+  }, []);
 
   // Notification center state
   const [notifOpen, setNotifOpen] = useState(false);
@@ -334,21 +350,26 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    const mobile = typeof window !== 'undefined' && window.innerWidth <= 960;
+    // On mobile, only open detail when history explicitly has modalView (user tapped an item).
+    // Otherwise keep the all-lists / all-notes master view.
+    const viewing = mobile ? !!window.history.state?.modalView : true;
+
     if (route.name === 'crm') {
       setBoardState(prev => prev.tab !== 'crm' ? { ...prev, tab: 'crm' } : prev);
-      setUi(prev => ({ ...prev, admin: false, viewing: true, drawer: false }));
+      setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'journal') {
       setBoardState(prev => prev.tab !== 'journal' ? { ...prev, tab: 'journal' } : prev);
-      setUi(prev => ({ ...prev, admin: false, viewing: true, drawer: false }));
+      setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'bookmarks') {
       setBoardState(prev => prev.tab !== 'bookmarks' ? { ...prev, tab: 'bookmarks' } : prev);
-      setUi(prev => ({ ...prev, admin: false, viewing: true, drawer: false }));
+      setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'lists') {
       setBoardState(prev => prev.tab !== 'lists' ? { ...prev, tab: 'lists' } : prev);
-      setUi(prev => ({ ...prev, admin: false, viewing: true, drawer: false }));
+      setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'notes') {
       setBoardState(prev => prev.tab !== 'notes' ? { ...prev, tab: 'notes' } : prev);
-      setUi(prev => ({ ...prev, admin: false, viewing: true, drawer: false }));
+      setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'admin') {
       setUi(prev => (!prev.admin || !prev.viewing) ? { ...prev, admin: true, viewing: true } : prev);
     }
