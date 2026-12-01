@@ -42,26 +42,52 @@ jobs:
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_PAT: ${{ secrets.GH_PAT }}
+          # Optional override, e.g. SharadWowevents/BookList-V2
+          # If empty, we try github.repository then known fallbacks
+          DEPLOY_REPO: ${{ secrets.DEPLOY_REPO }}
           GH_REPO: ${{ github.repository }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          envs: GH_USERNAME,GH_PAT,GH_REPO
+          envs: GH_USERNAME,GH_PAT,DEPLOY_REPO,GH_REPO
           timeout: 20m
-          # Stop on first failure so a failed build cannot report success
           script_stop: true
           script: |
             set -e
 
             echo "===== Deploy start ====="
-            echo "Repo: ${GH_REPO}"
+            echo "Workflow repo: ${GH_REPO}"
             echo "Time: $(date -u)"
 
             cd /var/www/BookList-V2
 
-            echo "===== Pull latest code ====="
-            git fetch "https://${GH_USERNAME}:${GH_PAT}@github.com/${GH_REPO}.git" main
+            pick_repo() {
+              for R in "$@"; do
+                if [ -z "$R" ]; then
+                  continue
+                fi
+                echo "Checking access to github.com/${R} ..."
+                if git ls-remote "https://${GH_USERNAME}:${GH_PAT}@github.com/${R}.git" HEAD >/dev/null 2>&1; then
+                  echo "Using repo: ${R}"
+                  echo "${R}"
+                  return 0
+                fi
+                echo "No access / not found: ${R}"
+              done
+              return 1
+            }
+
+            echo "===== Resolve git source ====="
+            # Prefer explicit secret, then current Actions repo, then org repo that production usually uses
+            REPO_TO_PULL=$(pick_repo "${DEPLOY_REPO}" "${GH_REPO}" "SharadWowevents/BookList-V2" "deepakkumar-dev348/BookList-V2") || {
+              echo "ERROR: GH_PAT cannot read any candidate repository."
+              echo "Fix: grant the PAT access to the private repo, or set secret DEPLOY_REPO=owner/name"
+              exit 1
+            }
+
+            echo "===== Pull latest code from ${REPO_TO_PULL} ====="
+            git fetch "https://${GH_USERNAME}:${GH_PAT}@github.com/${REPO_TO_PULL}.git" main
             git reset --hard FETCH_HEAD
             echo "Commit on server: $(git rev-parse --short HEAD) — $(git log -1 --pretty=%s)"
 
@@ -81,12 +107,12 @@ jobs:
             BUILT_JS=$(ls dist/assets/index-*.js | head -1)
             echo "Primary JS bundle: ${BUILT_JS}"
 
-            echo "===== Locate nginx web root for mydeepwork.in ====="
-            NGINX_ROOT=""
+            echo "===== Locate nginx document path for mydeepwork.in ====="
+            NGINX_DOCROOT=""
             if command -v nginx >/dev/null 2>&1; then
-              NGINX_ROOT=$(sudo nginx -T 2>/dev/null | awk '
+              NGINX_DOCROOT=$(sudo nginx -T 2>/dev/null | awk '
                 /server_name/ && /mydeepwork\.in/ {in_server=1}
-                in_server && /root / {
+                in_server && $1 == "root" {
                   gsub(/;/, "", $2);
                   print $2;
                   exit
@@ -95,9 +121,8 @@ jobs:
               ' || true)
             fi
 
-            # Common fallbacks used on Hostinger / multi-app VPSs
             CANDIDATES=(
-              "${NGINX_ROOT}"
+              "${NGINX_DOCROOT}"
               "/var/www/BookList-V2/frontend/dist"
               "/var/www/mydeepwork.in"
               "/var/www/mydeepwork"
@@ -106,14 +131,13 @@ jobs:
               "/var/www/BookList-V2/public"
             )
 
-            echo "Detected nginx root: '${NGINX_ROOT:-none}'"
+            echo "Detected nginx document path: '${NGINX_DOCROOT:-none}'"
 
             SYNCED=0
             for DEST in "${CANDIDATES[@]}"; do
               if [ -z "$DEST" ]; then
                 continue
               fi
-              # Never sync into the build folder from itself in a broken way
               if [ "$DEST" = "/var/www/BookList-V2/frontend/dist" ]; then
                 echo "OK: primary dist path is /var/www/BookList-V2/frontend/dist"
                 SYNCED=1
@@ -122,14 +146,14 @@ jobs:
               if [ -d "$DEST" ] || mkdir -p "$DEST" 2>/dev/null; then
                 echo "Syncing dist -> $DEST"
                 rsync -a --delete /var/www/BookList-V2/frontend/dist/ "$DEST/"
-                echo "Synced. Checking remote index.html asset:"
+                echo "Synced. Checking index.html asset:"
                 grep -oE 'assets/index-[^"]+\.js' "$DEST/index.html" | head -3 || true
                 SYNCED=1
               fi
             done
 
             if [ "$SYNCED" -eq 0 ]; then
-              echo "WARNING: could not sync to alternate web roots; only frontend/dist was built"
+              echo "WARNING: could not sync to alternate web paths; only frontend/dist was built"
             fi
 
             echo "===== Update backend ====="
@@ -137,7 +161,6 @@ jobs:
             npm install --production
 
             echo "===== Restart services ====="
-            # Prefer restarting only BookList if the process exists
             if pm2 describe booklist-v2-api >/dev/null 2>&1; then
               pm2 restart booklist-v2-api
             else
