@@ -146,7 +146,7 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
 .list-row:hover{background:var(--soft)}
 .list-row.active{background:var(--soft)}
 .list-row.active .list-name{font-weight:600}
-.list-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:14px 6px;font-size:1.4rem}
+.list-open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:14px 6px;font-size:clamp(1.05rem,2.4vw + .55rem,1.4rem)}
 .list-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list-name.untitled{color:var(--muted)}
 .count{font-size:.95rem;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -163,12 +163,12 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
 .main-head{padding-block:22px 10px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));display:flex;align-items:flex-start;gap:8px}
 .back{display:none}
 .title-wrap{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.title{font-family:var(--display);font-weight:700;font-size:clamp(2.2rem,6vw,3rem);letter-spacing:-.03em;line-height:1.08;border:0;background:none;outline:none;width:100%;padding:0;border-radius:8px}
-.title{text-overflow:ellipsis;min-width:0}
+.title{font-family:var(--display);font-weight:700;font-size:clamp(1.35rem,4.6vw + .6rem,3rem);letter-spacing:-.03em;line-height:1.12;border:0;background:none;outline:none;width:100%;padding:0;border-radius:8px}
+.title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .title::placeholder{color:var(--muted);opacity:.6}
-.title:focus{background:var(--soft)}
-.sub{color:var(--muted);font-size:1.05rem;font-variant-numeric:tabular-nums;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.head-actions{display:flex;align-items:center;gap:6px;padding-top:6px}
+.title:focus{background:var(--soft);white-space:normal;overflow:visible;text-overflow:clip}
+.sub{color:var(--muted);font-size:clamp(.85rem,1.6vw + .55rem,1.05rem);font-variant-numeric:tabular-nums;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-actions{display:flex;align-items:center;gap:6px;padding-top:6px;flex:none;max-width:48%;flex-wrap:wrap;justify-content:flex-end}
 
 /* Notion-style Online Presence Status Indicator */
 .notion-online-status {
@@ -576,9 +576,9 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
 .check:hover .box{border-color:var(--accent)}
 .check:active .box{transform:scale(0.88)}
 .todo.done .box{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);animation:checkBounce .26s cubic-bezier(0.16,1,0.3,1)}
-.todo-text{flex:1;min-width:0;font-size:1.3rem;line-height:1.35;padding:10px 4px;overflow-wrap:anywhere;cursor:text;transition:color .2s ease,opacity .2s ease,text-decoration .2s ease}
+.todo-text{flex:1;min-width:0;font-size:clamp(1rem,2vw + .55rem,1.3rem);line-height:1.4;padding:10px 4px;overflow-wrap:anywhere;cursor:text;transition:color .2s ease,opacity .2s ease,text-decoration .2s ease}
 .todo.done .todo-text{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1.5px}
-.todo-edit{width:100%;min-width:0;align-self:stretch;box-sizing:border-box;font-size:1.3rem;padding:8px 10px;border-radius:10px;border:1.5px solid var(--accent);background:var(--bg);outline:none}
+.todo-edit{width:100%;min-width:0;align-self:stretch;box-sizing:border-box;font-size:clamp(1rem,2vw + .55rem,1.3rem);padding:8px 10px;border-radius:10px;border:1.5px solid var(--accent);background:var(--bg);outline:none}
 .del{opacity:.55}
 .todo:hover .del{opacity:1}
 .done-toggle{display:flex;align-items:center;gap:8px;font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:16px 10px 8px}
@@ -598,7 +598,7 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
 
 .composer{border-top:1px solid var(--line);background:var(--panel);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .composer form{max-width:860px;display:flex;gap:8px;align-items:center}
-.composer .input{font-size:1.25rem;padding:14px 16px;background:var(--bg)}
+.composer .input{font-size:clamp(1rem,1.8vw + .55rem,1.25rem);padding:14px 16px;background:var(--bg)}
 .mic,.send{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;flex:none}
 .mic{background:var(--soft)}
 .send{background:var(--ink);color:var(--bg)}
@@ -880,6 +880,11 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
   .side{border-right:0}
   .app.viewing .side:not(.drawer-open){display:none}
   .app:not(.viewing) .main{display:none}
+  /* Detail pane slides in from the right when opening a list/note on mobile */
+  .app.viewing .main{
+    display:flex;
+    animation:mainSlideInRight .28s cubic-bezier(0.16,1,0.3,1);
+  }
   .app.collapsed{grid-template-columns:minmax(0,1fr)!important}
   .app.collapsed .side:not(.drawer-open){display:none!important}
   .app.collapsed .main{display:flex!important}
@@ -888,10 +893,33 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
   .side-resizer{display:block!important}
   .side-head{padding-right:max(16px,env(safe-area-inset-right,0px))}
   .lists{padding-right:max(10px,env(safe-area-inset-right,0px))}
-  .list-open{font-size:1.5rem}
-  .title{font-size:1.9rem}
+  /* Fluid mobile type scale — keep titles readable without truncating early */
+  .list-open{font-size:clamp(1.05rem,3.2vw + .45rem,1.28rem);padding:12px 4px;gap:8px}
+  .list-name{font-size:inherit}
+  .count{font-size:clamp(.8rem,2vw + .4rem,.95rem)}
+  .title{font-size:clamp(1.25rem,5vw + .35rem,1.75rem)!important}
+  .sub{font-size:clamp(.8rem,2vw + .4rem,.95rem);white-space:normal}
+  .todo-text,.todo-edit{font-size:clamp(.98rem,2.8vw + .4rem,1.18rem)!important}
+  .composer .input{font-size:clamp(.95rem,2.5vw + .4rem,1.12rem);padding:12px 14px}
+  .sec-label{font-size:.7rem}
+  .empty{font-size:clamp(1rem,3vw + .4rem,1.15rem);padding:28px 10px}
+  .head-actions{max-width:min(52%,220px);gap:4px;padding-top:2px}
+  .notion-online-status{
+    height:30px;
+    padding:0 8px 0 8px;
+    font-size:clamp(.68rem,1.8vw + .35rem,.78rem);
+    gap:5px;
+    max-width:100%;
+  }
+  .notion-online-status .notion-status-label{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    max-width:7.5rem;
+  }
+  .icon-btn{width:40px;height:40px}
   .byline{flex-wrap:wrap;row-gap:6px}
-  .byline .txt{white-space:normal;flex:1 1 calc(100% - 38px);line-height:1.35}
+  .byline .txt{white-space:normal;flex:1 1 calc(100% - 38px);line-height:1.35;font-size:clamp(.85rem,2vw + .4rem,1rem)}
   .byline .share-chip{margin-left:38px}
   .inkbar .sep{display:none}
   .inkbar .tb{min-width:38px}
@@ -902,8 +930,15 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
   .search{max-width:none;flex:1 1 100%}
   .subbar .lbl{width:100%}
   .subbar .pill{padding:10px 14px}
-  .main-head{padding-top:14px}
+  .main-head{padding-top:12px;gap:6px;align-items:center}
+  .title-wrap{gap:2px;min-width:0;flex:1 1 auto}
   .note-scroll{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .editor{font-size:clamp(1rem,2.5vw + .45rem,1.15rem)}
+  .editor h1{font-size:clamp(1.4rem,4vw + .4rem,1.85rem)}
+  .editor h2{font-size:clamp(1.2rem,3.2vw + .35rem,1.45rem)}
+  .editor h3{font-size:clamp(1.05rem,2.6vw + .3rem,1.2rem)}
+  .side-brand{font-size:clamp(1.15rem,3vw + .4rem,1.35rem)}
+  .me-name{font-size:clamp(.9rem,2vw + .4rem,1.05rem)}
 }
 
 /* Tablet & unfolded fold phones (e.g. Galaxy Z Fold unfolded) */
@@ -946,6 +981,10 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
   from{transform:translateX(-100%)}
   to{transform:translateX(0)}
 }
+@keyframes mainSlideInRight{
+  from{transform:translateX(100%);opacity:.92}
+  to{transform:translateX(0);opacity:1}
+}
 @keyframes foldBackdropFade{
   from{opacity:0}
   to{opacity:1}
@@ -954,35 +993,41 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
 @media (max-width:380px){
   .side-head{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
   .side-top{gap:6px}
-  .side-brand{font-size:1.28rem}
+  .side-brand{font-size:clamp(1.1rem,4vw + .35rem,1.22rem)}
   .hdr .hbtn{width:34px;height:38px}
   .hbtn{width:36px;height:38px}
   .tabs{padding:3px;gap:2px}
-  .tab{padding:8px 4px;font-size:.95rem;gap:4px}
-  .tab .n{font-size:.8rem}
-  .main-head{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
-  .title{font-size:1.75rem}
+  .tab{padding:8px 4px;font-size:.9rem;gap:4px}
+  .tab .n{font-size:.75rem}
+  .main-head{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  .title{font-size:clamp(1.15rem,4.5vw + .3rem,1.45rem)!important}
+  .todo-text,.todo-edit{font-size:clamp(.92rem,3vw + .35rem,1.08rem)!important}
+  .list-open{font-size:clamp(1rem,3.5vw + .3rem,1.15rem)}
   .composer{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
   .composer form{gap:6px}
-  .composer .input{font-size:1.15rem;padding:12px 14px}
+  .composer .input{font-size:clamp(.9rem,3vw + .3rem,1.05rem);padding:11px 12px}
   .mic,.send{width:46px;height:46px;border-radius:12px}
   .todos{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
   .note-scroll{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+  .notion-online-status .notion-status-label{max-width:5.5rem}
+  .head-actions{max-width:min(50%,180px)}
 }
 @media (max-width:340px){
-  .title{font-size:1.55rem}
-  .todo-text{font-size:1.15rem}
-  .list-open{font-size:1.25rem}
-  .side-brand{font-size:1.2rem}
+  .title{font-size:clamp(1.05rem,4vw + .25rem,1.3rem)!important}
+  .todo-text,.todo-edit{font-size:.95rem!important}
+  .list-open{font-size:1.02rem}
+  .side-brand{font-size:1.1rem}
   .hdr .hbtn{width:32px;height:36px}
   .hbtn{width:34px;height:36px}
   .check{width:38px;height:38px}
   .box{width:24px;height:24px}
-  .icon-btn{width:38px;height:38px}
+  .icon-btn{width:36px;height:36px}
   .mgrid{grid-template-columns:1fr}
   .modal-head{padding:14px 16px 6px}
   .modal-body{padding:6px 16px}
   .modal-foot{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+  .notion-online-status{padding:0 6px;font-size:.66rem}
+  .notion-online-status .notion-status-label{max-width:4.2rem}
 }
 
 /* Tablet / Unfolded Foldable (Galaxy Z Fold, Pixel Fold unfolded) */
@@ -1058,8 +1103,11 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
 
   /* Adjust title and main head padding for 540px Screen 2 width */
   .main-head .title {
-    font-size: 2.1rem !important;
+    font-size: clamp(1.3rem, 3.2vw + .4rem, 1.85rem) !important;
     max-width: 100% !important;
+  }
+  .todo-text, .todo-edit {
+    font-size: clamp(1rem, 2vw + .45rem, 1.2rem) !important;
   }
   .main-head {
     padding-inline: 18px !important;

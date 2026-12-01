@@ -310,9 +310,11 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     const syncRoute = (e) => {
       if (window.innerWidth <= 960) {
+        // Prefer event state; fall back to history.state (synthetic popstate / replace races).
+        const histState = e?.state ?? window.history.state;
         setUi(prev => {
           if (prev.drawer) return { ...prev, drawer: false };
-          if (prev.viewing && !prev.admin && !e?.state?.modalView) return { ...prev, viewing: false };
+          if (prev.viewing && !prev.admin && !histState?.modalView) return { ...prev, viewing: false };
           return prev;
         });
       }

@@ -416,7 +416,10 @@ export const Sidebar = () => {
     });
     setNewListName('');
     setUi(prev => ({ ...prev, adding: false, viewing: true, admin: false }));
-    navigate('/lists', { replace: true });
+    navigate('/lists', {
+      replace: window.innerWidth > 960,
+      state: window.innerWidth <= 960 ? { modalView: true } : undefined
+    });
   };
 
   const handleAddNote = () => {
@@ -427,7 +430,10 @@ export const Sidebar = () => {
       tab: 'notes'
     });
     setUi(prev => ({ ...prev, adding: false, viewing: true, admin: false }));
-    navigate('/notes', { replace: true });
+    navigate('/notes', {
+      replace: window.innerWidth > 960,
+      state: window.innerWidth <= 960 ? { modalView: true } : undefined
+    });
   };
 
   const toggleStar = (e, item, kind) => {
@@ -570,11 +576,13 @@ export const Sidebar = () => {
               [isList ? 'activeId' : 'activeNoteId']: item.id,
               tab: isList ? 'lists' : 'notes'
             });
-            if (window.innerWidth <= 960 && !window.history.state?.modalView) {
-              try { window.history.pushState({ modalView: true }, '', isList ? '/lists' : '/notes'); } catch {}
-            }
             setUi(prev => ({ ...prev, viewing: true, drawer: false, admin: false, confirm: false, sharing: false, publishing: false }));
-            navigate(isList ? '/lists' : '/notes', { replace: true });
+            const path = isList ? '/lists' : '/notes';
+            // Keep modalView in history so mobile popstate sync doesn't instantly close the detail pane
+            navigate(path, {
+              replace: window.innerWidth > 960,
+              state: window.innerWidth <= 960 ? { modalView: true } : undefined
+            });
           }}
         >
           <span className="grip" aria-hidden="true" title="Drag to reorder"><GripIcon /></span>
@@ -975,10 +983,10 @@ export const Sidebar = () => {
             } else {
               setCrmFilter({ kind: fl.kind });
             }
-            if (window.innerWidth <= 960 && !window.history.state?.modalView) {
-              try { window.history.pushState({ modalView: true }, '', '/crm'); } catch {}
-            }
             setUi(prev => ({ ...prev, viewing: true, drawer: false }));
+            if (window.innerWidth <= 960) {
+              navigate('/crm', { state: { modalView: true } });
+            }
           }}
         >
           {fl.label && fl.label !== 'none' && LABELS[fl.label] && (
@@ -1146,11 +1154,11 @@ export const Sidebar = () => {
     if (!name) return;
     createBookmarkPage(name);
     setNewBmPageName('');
-    if (window.innerWidth <= 960 && !window.history.state?.modalView) {
-      try { window.history.pushState({ modalView: true }, '', '/bookmarks'); } catch {}
-    }
     setUi(prev => ({ ...prev, viewing: true, drawer: false }));
-    navigate('/bookmarks', { replace: true });
+    navigate('/bookmarks', {
+      replace: window.innerWidth > 960,
+      state: window.innerWidth <= 960 ? { modalView: true } : undefined
+    });
   };
 
   const renderBookmarksSide = () => {
@@ -1175,11 +1183,11 @@ export const Sidebar = () => {
           data-id={p.id}
           onClick={() => {
             saveBookmarks(prev => ({ ...prev, active: p.id }));
-            if (window.innerWidth <= 960 && !window.history.state?.modalView) {
-              try { window.history.pushState({ modalView: true }, '', '/bookmarks'); } catch {}
-            }
             setUi(prev => ({ ...prev, viewing: true, drawer: false }));
-            navigate('/bookmarks', { replace: true });
+            navigate('/bookmarks', {
+              replace: window.innerWidth > 960,
+              state: window.innerWidth <= 960 ? { modalView: true } : undefined
+            });
           }}
         >
           {canDrag ? (

@@ -60,7 +60,7 @@ export function parseRoute() {
   return { name: 'unknown', pathname: clean, search: window.location.search };
 }
 
-export function navigate(to, { replace = false } = {}) {
+export function navigate(to, { replace = false, state } = {}) {
   if (to.startsWith('http://') || to.startsWith('https://')) {
     if (replace) {
       window.location.replace(to);
@@ -71,15 +71,29 @@ export function navigate(to, { replace = false } = {}) {
   }
 
   const current = window.location.pathname + window.location.search + window.location.hash;
-  if (!replace && current === to) {
+  // Preserve existing history.state unless a new state is provided.
+  // Critical for mobile master-detail: modalView must survive replace navigations.
+  const nextState = state !== undefined ? state : (window.history.state || null);
+
+  // Same URL: still push/replace when we need to attach mobile modalView state
+  if (current === to) {
+    if (state !== undefined) {
+      if (replace) {
+        window.history.replaceState(nextState, '', to);
+      } else {
+        window.history.pushState(nextState, '', to);
+      }
+      window.dispatchEvent(new PopStateEvent('popstate', { state: nextState }));
+    }
     return;
   }
 
   if (replace) {
-    window.history.replaceState(null, '', to);
+    window.history.replaceState(nextState, '', to);
   } else {
-    window.history.pushState(null, '', to);
+    window.history.pushState(nextState, '', to);
   }
 
-  window.dispatchEvent(new Event('popstate'));
+  // Use PopStateEvent so listeners receive e.state (plain Event has no state).
+  window.dispatchEvent(new PopStateEvent('popstate', { state: nextState }));
 }
