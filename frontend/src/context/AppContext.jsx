@@ -1222,6 +1222,28 @@ export const AppProvider = ({ children }) => {
       if (saved) {
         const parsed = JSON.parse(saved);
         noteCacheRef.current[noteId] = parsed;
+
+        // Revalidate against the server: this device's cached copy may be stale
+        // (e.g. images added from another device never showed up here).
+        if (getToken() && !noteLoadingRef.current.has(noteId)) {
+          noteLoadingRef.current.add(noteId);
+          notesAPI.getNote(noteId).then(remoteNote => {
+            noteLoadingRef.current.delete(noteId);
+            if (!remoteNote || remoteNote.html === undefined) return;
+            const remoteTs = new Date(remoteNote.updatedAt || 0).getTime();
+            const localRec = noteCacheRef.current[noteId] || parsed;
+            if (remoteNote.html !== localRec.html && remoteTs > (localRec.updatedAt || 0)) {
+              const rec = { html: remoteNote.html, updatedAt: remoteTs };
+              noteCacheRef.current[noteId] = rec;
+              try { localStorage.setItem(getNoteKey(noteId), JSON.stringify(rec)); } catch {}
+              window.dispatchEvent(new CustomEvent('listbook:note-loaded', {
+                detail: { noteId, html: remoteNote.html, force: true }
+              }));
+            }
+          }).catch(() => {
+            noteLoadingRef.current.delete(noteId);
+          });
+        }
         return parsed;
       }
     } catch {}
@@ -1282,10 +1304,20 @@ export const AppProvider = ({ children }) => {
     if (getToken()) {
       clearTimeout(noteSaveTimers.current[noteId]);
       noteSaveTimers.current[noteId] = setTimeout(() => {
-        notesAPI.updateNote(noteId, { html }).catch(() => {});
+        notesAPI.updateNote(noteId, { html }).catch((err) => {
+          console.error('updateNote error:', err);
+          // Don't fail silently: large images can be rejected by the server (413)
+          const tooBig = err?.status === 413 || /too large|entity/i.test(err?.message || '');
+          showToast(
+            tooBig
+              ? "This note is too large to sync to other devices. Remove some images."
+              : "Couldn't sync this note. It's saved on this device only.",
+            5000
+          );
+        });
       }, 600);
     }
-  }, [getNoteKey]);
+  }, [getNoteKey, showToast]);
 
   const deleteNoteBody = useCallback((noteId) => {
     delete noteCacheRef.current[noteId];

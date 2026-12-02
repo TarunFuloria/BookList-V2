@@ -31,7 +31,11 @@ function fmtTime(ts) {
 
 const slugify = (t) => (t || "note").toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 60) || "note";
 
-function shrink(file, max = 1400, quality = 0.72) {
+// Keep each embedded image small (base64 lives inside the note HTML and must
+// fit under the server's request-size limit so it syncs to every device).
+const MAX_IMAGE_BYTES = 180 * 1024;
+
+function shrink(file, max = 1200, quality = 0.7) {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
     fr.onerror = reject;
@@ -39,11 +43,18 @@ function shrink(file, max = 1400, quality = 0.72) {
       const img = new Image();
       img.onerror = () => reject(new Error("decode"));
       img.onload = () => {
-        const k = Math.min(1, max / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
-        const c = document.createElement("canvas"); c.width = w; c.height = h;
-        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL("image/jpeg", quality));
+        let dim = max, q = quality, out = "";
+        for (let i = 0; i < 6; i++) {
+          const k = Math.min(1, dim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+          out = c.toDataURL("image/jpeg", q);
+          if (out.length <= MAX_IMAGE_BYTES * 1.37) break;
+          dim = Math.round(dim * 0.8);
+          q = Math.max(0.45, q - 0.07);
+        }
+        resolve(out);
       };
       img.src = fr.result;
     };
@@ -670,14 +681,16 @@ export const NoteView = () => {
   // Listen for asynchronous note body arrivals from server (e.g. after restore/undo or fresh visit)
   useEffect(() => {
     const handleNoteLoaded = (e) => {
-      const { noteId, html } = e.detail || {};
+      const { noteId, html, force } = e.detail || {};
       if (noteId !== activeNoteId || !editorRef.current) return;
       if (isInkActive) return;
 
       const currentHtml = getEditorHTML();
       const isCurrentEmpty = !currentHtml || currentHtml === '<p><br></p>' || currentHtml === '<br>' || !editorRef.current.textContent.trim();
+      // Newer copy from server (e.g. images added on another device): apply unless user is typing
+      const userTyping = document.activeElement === editorRef.current;
 
-      if (isCurrentEmpty && html) {
+      if (html && (isCurrentEmpty || (force && !userTyping))) {
         editorRef.current.innerHTML = html;
         hydrateInk(editorRef.current);
 
@@ -946,7 +959,7 @@ export const NoteView = () => {
     let added = 0;
     for (const f of files) {
       try {
-        const src = await shrink(f, 1400, 0.72);
+        const src = await shrink(f);
         editorRef.current.focus();
         document.execCommand('insertHTML', false, `<img src="${src}" alt="" /><p><br></p>`);
         added++;
