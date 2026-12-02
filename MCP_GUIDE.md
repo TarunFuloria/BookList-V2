@@ -1,166 +1,54 @@
-# BookList Model Context Protocol (MCP) Server Guide
+# Listbook MCP server
 
-This project includes a full-featured **Model Context Protocol (MCP)** server that allows AI assistants (Claude Desktop, Antigravity, Cursor, Windsurf, custom agents) to perform **any type of activity** on your BookList / MyDeepwork application.
+Listbook (MyDeepwork) has a remote **Model Context Protocol** server. Any MCP client that supports remote servers (Claude, ChatGPT, Cursor, Windsurf, VS Code, custom agents) connects with **one URL**. No config file, no password in the config.
 
----
+## Connect
 
-## 1. Authentication with ID and Password from User DB
+1. In your AI app, add a custom connector / remote MCP server.
+2. Paste the URL:
 
-The MCP server connects directly to your MongoDB User collection and supports authenticating as any registered user.
+   ```
+   https://<your-domain>/api/mcp
+   ```
 
-### Method A: Auto-Authentication via Environment Variables
-Set the following environment variables in your MCP client configuration:
-- `BOOKLIST_USERNAME`: Your user ID or username (e.g. `aditi rao`)
-- `BOOKLIST_PASSWORD`: Your account password or 4-digit PIN
+   Locally: `http://localhost:5016/api/mcp`.
+3. The app opens the Listbook sign-in page. Sign in with your Listbook username and password (or 4-digit PIN).
+4. You're sent back to the app. It is connected as you.
 
-When the MCP server starts up, it automatically validates your credentials against the User DB using bcrypt, verifies active account status, and scopes all actions to your private workspace.
-
-### Method B: Dynamic Tool Authentication
-Any AI assistant can authenticate dynamically during a conversation using the `login` tool:
-```json
-{
-  "name": "login",
-  "arguments": {
-    "username": "karan.patel",
-    "password": "your_password_or_pin"
-  }
-}
-```
-
----
-
-## 2. Available Activities & Tools (33 Tools)
-
-### Authentication
-- `login`: Authenticate with username/ID and password/PIN from the User DB.
-- `logout`: Clear the active authenticated session.
-- `get_current_user`: Get information about the authenticated user, role, preferences, and active tab.
-
-### Board & Intelligence
-- `get_board`: Retrieve the complete board with lists, todo summaries, notes, and active selection state.
-- `get_board_stats`: Retrieve aggregate statistics (total lists, open/done/starred todos, total notes).
-- `search_all`: Full-text search across all lists, todos, and document contents.
-
-### Lists Management
-- `list_lists`: Get all lists with IDs, names, starred state, and open/done counts.
-- `get_list`: Get detailed list information including all its todos.
-- `create_list`: Create a new list with title, starred state, and optional initial todos.
-- `rename_list`: Rename an existing list.
-- `delete_list`: Delete a list and its todos.
-- `toggle_star_list`: Star or unstar a list.
-- `reorder_lists`: Set a new ordering for all lists.
-
-### Todos / Tasks Management
-- `list_todos`: View todos in a list with optional filter (`all`, `open`, `done`, `starred`).
-- `add_todo`: Add a new task to a list.
-- `toggle_todo`: Mark a task as completed (done) or open (pending).
-- `update_todo`: Edit task text, star status, or completion state.
-- `delete_todo`: Remove a task from a list.
-- `move_todo`: Move a task from one list to another list.
-- `clear_completed_todos`: Batch remove all completed tasks from a list.
-
-### Notes & Documents Management
-- `list_notes`: List all documents with titles, preview snippet, and update timestamps.
-- `get_note`: Read full document content (plaintext and HTML).
-- `create_note`: Create a new document with title, body content, and starred state.
-- `update_note`: Update title, body content (plaintext or HTML), or star status.
-- `append_to_note`: Append text/HTML to the end of an existing document.
-- `delete_note`: Delete a document.
-- `toggle_star_note`: Star or unstar a document.
-
-### Sharing & Collaboration
-- `create_share`: Generate or update a public share link (`view` or `edit` permission).
-- `get_share_info`: Check if an item is shared and get its public URLs.
-- `revoke_share`: Stop sharing and make an item private again.
-
-### Team Administration (Admin Role)
-- `admin_list_users`: List all team accounts, roles, statuses, and last seen timestamps.
-- `admin_create_user`: Create a new team user account in the User DB.
-- `admin_rename_user`: Rename any user (or the admin themselves) by updating display name and optionally username.
-- `admin_toggle_user_status`: Activate or deactivate a user account.
-
----
-
-## 3. How to Connect Your AI Client
-
-### A. Claude Desktop
-Add this to your Claude Desktop config file (`%APPDATA%\Claude\claude_desktop_config.json` on Windows):
+For clients that take a JSON config, the whole entry is just the URL:
 
 ```json
 {
   "mcpServers": {
-    "booklist": {
-      "command": "node",
-      "args": [
-        "d:/C_lang/Code/Web/WowEvents/BookList_version2/backend/src/mcp/index.js"
-      ],
-      "env": {
-        "MONGO_URI": "mongodb://127.0.0.1:27017/mydeepwork",
-        "BOOKLIST_USERNAME": "your_username",
-        "BOOKLIST_PASSWORD": "your_password_or_pin"
-      }
-    }
+    "listbook": { "url": "https://<your-domain>/api/mcp" }
   }
 }
 ```
 
-### B. Antigravity / Cursor / Windsurf
-Add to your project's MCP configuration or settings:
+## How it works
 
-```json
-{
-  "mcpServers": {
-    "booklist": {
-      "command": "node",
-      "args": [
-        "d:/C_lang/Code/Web/WowEvents/BookList_version2/backend/src/mcp/index.js"
-      ],
-      "env": {
-        "MONGO_URI": "mongodb://127.0.0.1:27017/mydeepwork"
-      }
-    }
-  }
-}
-```
+- Transport: Streamable HTTP, stateless, at `POST /api/mcp`. A server restart never breaks a connection.
+- A call with no token gets `401` with `WWW-Authenticate: Bearer resource_metadata=".../api/.well-known/oauth-protected-resource"`. That starts the client's OAuth sign-in.
+- OAuth 2.1 with PKCE (S256) and dynamic client registration:
+  - Protected resource metadata: `/api/.well-known/oauth-protected-resource`
+  - Authorization server metadata (issuer `https://<your-domain>/api`): `/api/.well-known/oauth-authorization-server`, `/api/.well-known/openid-configuration`, and the RFC 8414 root paths `/.well-known/oauth-authorization-server/api` and `/.well-known/openid-configuration/api`
+  - `POST /api/oauth/register`, `GET|POST /api/oauth/authorize`, `POST /api/oauth/token`
+- Redirect URLs must be `https`, `http` on localhost, or an app scheme (for example `cursor://`).
+- Access tokens last 1 hour. Refresh tokens last 90 days. Both are MCP-only: the app's own API refuses them, and the MCP server refuses app session tokens.
+- Changing your password or PIN, or an admin turning the account off, ends every MCP connection for that account.
 
-### C. Run Standalone via Terminal
-From the project root:
-```bash
-npm run mcp
-```
-Or with CLI flags:
-```bash
-node backend/src/mcp/index.js --username your_username --password your_password
-```
+Only `/api/*` needs to reach the backend. Everything above sits under `/api`.
 
-### D. ChatGPT Custom MCP Server (Web & Plugins)
-When adding your server to ChatGPT via **Plugins -> Add custom MCP server**:
+## Tools
 
-1. **Connection URL:**
-   Enter your public HTTPS URL (e.g. your dev tunnel or production domain):
-   ```
-   https://xq9lnsbr-5016.inc1.devtunnels.ms/api/mcp
-   ```
-2. **Authentication:**
-   Select **OAuth**.
-3. **Automatic Discovery:**
-   ChatGPT will automatically discover the OAuth endpoints from:
-   - `/.well-known/oauth-protected-resource`
-   - `/.well-known/oauth-authorization-server`
-   - `/.well-known/openid-configuration`
-4. **Manual Settings (if entering manually under "Advanced OAuth settings"):**
-   - **Authorization URL:** `https://xq9lnsbr-5016.inc1.devtunnels.ms/oauth/authorize`
-   - **Token URL:** `https://xq9lnsbr-5016.inc1.devtunnels.ms/oauth/token`
-   - **Registration URL (DCR):** `https://xq9lnsbr-5016.inc1.devtunnels.ms/oauth/register`
-   - **Default Scopes:** `mcp:all`
-5. **Login Screen:**
-   When connecting, ChatGPT opens the authorization page where you log in with your **BookList Username/ID and Password (or PIN)** directly from your User DB!
+Every tool acts as the signed-in user.
 
----
-
-### E. Over HTTP / Server-Sent Events (SSE)
-When the backend server is running (`npm run server` or `PORT=5000`):
-- Discovery endpoint: `GET http://localhost:5000/api/mcp`
-- SSE Stream: `GET http://localhost:5000/api/mcp/sse?username=...&password=...`
-- Message endpoint: `POST http://localhost:5000/api/mcp/messages?sessionId=...`
-
+- Board: `get_board`, `get_board_stats`, `get_current_user`, `search_all`
+- Lists: `list_lists`, `get_list`, `create_list`, `manage_list`
+- Todos: `list_todos`, `add_todo`, `update_todo`, `delete_todo`, `move_or_clean_todos`
+- Notes: `list_notes`, `get_note`, `manage_note`
+- CRM: `crm_get_dashboard`, `crm_manage_member`, `crm_manage_followup`, `crm_manage_session`, `crm_list_expiring`
+- Sharing: `manage_share`
+- Admin: `admin_manage_users`
+- Backups and history: `get_backups`, `create_backup`, `get_activity_logs`, `undo_activity_log`
+- Journal: `journal_get_entries`, `journal_set_entry`

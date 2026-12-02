@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { Session } from '../models/Session.js';
 import { extractIp, isLoopbackIp } from '../controllers/authController.js';
+import { isMcpTokenPayload } from '../mcp/tokens.js';
 
 export const protect = async (req, res, next) => {
   let token = null;
@@ -16,6 +17,10 @@ export const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'mydeepwork_secret');
+    // MCP connector tokens only work on /api/mcp, never as an app session.
+    if (isMcpTokenPayload(decoded)) {
+      return res.status(401).json({ message: 'Invalid or expired session token.' });
+    }
     const user = await User.findById(decoded.id).select('-pinHash -passwordHash');
 
     if (!user) {
@@ -84,7 +89,7 @@ export const optionalAuth = async (req, res, next) => {
   if (token) {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET || 'mydeepwork_secret');
-      const user = await User.findById(decoded.id).select('-pinHash -passwordHash');
+      const user = isMcpTokenPayload(decoded) ? null : await User.findById(decoded.id).select('-pinHash -passwordHash');
       if (user && user.status === 'active') {
         const userTokenVersion = user.tokenVersion || 0;
         const tokenVersion = decoded.tokenVersion || 0;

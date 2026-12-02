@@ -6,8 +6,7 @@
     "server": "node --watch backend/src/server.js",
     "client": "npm run dev --prefix frontend",
     "build": "npm run build --prefix frontend",
-    "start": "node backend/src/server.js",
-    "mcp": "node backend/src/mcp/index.js"
+    "start": "node backend/src/server.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",

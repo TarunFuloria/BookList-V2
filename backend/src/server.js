@@ -19,7 +19,7 @@ import chatRoutes from './routes/chatRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import bookmarkRoutes from './routes/bookmarkRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
-import { setupMcpSseRoutes } from './mcp/sseHandler.js';
+import { setupMcpHttpRoutes } from './mcp/httpHandler.js';
 import { setupOAuthRoutes } from './mcp/oauth.js';
 import { startAutoBackupScheduler } from './services/backupService.js';
 import { initWebSocketServer } from './services/websocketService.js';
@@ -98,7 +98,7 @@ app.use('/api/lists', commentRoutes);
 
 // Model Context Protocol (MCP) & OAuth Routes
 setupOAuthRoutes(app);
-setupMcpSseRoutes(app);
+setupMcpHttpRoutes(app);
 
 // APK Download Route
 app.get([

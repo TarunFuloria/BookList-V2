@@ -1,5 +1,6 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import jwt from 'jsonwebtoken';
+import { isMcpTokenPayload } from '../mcp/tokens.js';
 import { User } from '../models/User.js';
 
 // Map of username -> Set of active WebSocket instances
@@ -227,7 +228,7 @@ const authenticateToken = async (token) => {
   if (!token) return null;
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'mydeepwork_secret');
-    if (!decoded || !decoded.id) return null;
+    if (!decoded || !decoded.id || isMcpTokenPayload(decoded)) return null;
     const user = await User.findById(decoded.id).select('-pinHash -passwordHash');
     if (!user || user.status !== 'active') return null;
 
