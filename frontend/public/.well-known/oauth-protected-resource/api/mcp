@@ -1,0 +1,13 @@
+{
+  "resource": "https://mydeepwork.in/api/mcp",
+  "authorization_servers": [
+    "https://mydeepwork.in/api"
+  ],
+  "scopes_supported": [
+    "mcp:all"
+  ],
+  "bearer_methods_supported": [
+    "header"
+  ],
+  "resource_name": "Listbook"
+}

@@ -37,7 +37,7 @@ For clients that take a JSON config, the whole entry is just the URL:
 - Access tokens last 1 hour. Refresh tokens last 90 days. Both are MCP-only: the app's own API refuses them, and the MCP server refuses app session tokens.
 - Changing your password or PIN, or an admin turning the account off, ends every MCP connection for that account.
 
-Only `/api/*` needs to reach the backend. Everything above sits under `/api`.
+Only `/api/*` needs to reach the backend. Clients also ask for three root paths first (`/.well-known/oauth-protected-resource/api/mcp`, `/.well-known/oauth-authorization-server/api`, `/.well-known/openid-configuration/api`). The web app serves static copies of them from `frontend/public/.well-known/`. If you change the discovery metadata in `backend/src/mcp/oauth.js`, run `node backend/scripts/write-well-known.mjs`; a backend test fails until you do. To serve them from the backend instead, add `deploy/nginx/mcp-well-known.conf` to the nginx site.
 
 ## Tools
 
