@@ -997,7 +997,7 @@ export function registerMcpTools(server, authManager) {
       email: z.string().optional().describe('Email address (e.g. name@company.com)'),
       linkedin: z.string().optional().describe('LinkedIn profile URL (e.g. linkedin.com/in/name)'),
       label: z.enum(['bleeding', 'slipping', 'stable', 'leading', '']).optional().describe('Avatar archetype label: "bleeding", "slipping", "stable", "leading", or "" (none)'),
-      plan: z.string().optional().describe('Plan name: "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"'),
+      plan: z.string().optional().describe('Plan name: "Lead", "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"'),
       start: z.string().optional().describe('Start date YYYY-MM-DD'),
       end: z.string().optional().describe('End date YYYY-MM-DD'),
       comment: z.string().optional().describe('Member notes / comments')
@@ -1036,8 +1036,8 @@ export function registerMcpTools(server, authManager) {
           return { content: [{ type: 'text', text: 'Member name is required.' }], isError: true };
         }
         const memberId = uid();
-        const validPlans = ["Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"];
-        const selectedPlan = validPlans.includes(plan) ? plan : "Boardroom";
+        const validPlans = ["Lead", "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"];
+        const selectedPlan = validPlans.includes(plan) ? plan : "Lead";
 
         const validEmail = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? email.trim() : '';
         const validLinkedIn = linkedin ? normLinkedIn(linkedin) : '';

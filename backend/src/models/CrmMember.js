@@ -38,8 +38,8 @@ const crmMemberSchema = new mongoose.Schema({
   },
   plan: {
     type: String,
-    enum: ["Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"],
-    default: "Boardroom"
+    enum: ["Lead", "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"],
+    default: "Lead"
   },
   start: { type: String, default: '' },
   end: { type: String, default: '' },

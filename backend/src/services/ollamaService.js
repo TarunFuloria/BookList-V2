@@ -40,7 +40,7 @@ export const SYSTEM_FAQS = [
   {
     topic: 'crm',
     question: 'How does the CRM Pipeline work and who can access it?',
-    answer: 'The CRM manages members across membership tiers (Boardroom, QBR, FT 1, FT 2, FT 3, FT Continuity, Alumni). It tracks renewal dates, health labels (The Firefighter / Bleeding · Safety, The Hamster / Slipping · Structure, The Sleeping Giant / Stable · Scale, The Rocket / Leading · Speed, and No label), follow-ups, and session minutes of meeting (MoM). Access is restricted to Administrators and users explicitly granted CRM access.'
+    answer: 'The CRM manages members across pipeline stages (Lead, Boardroom, QBR, FT 1, FT 2, FT 3, FT Continuity, Alumni). It tracks renewal dates, health labels (The Firefighter / Bleeding · Safety, The Hamster / Slipping · Structure, The Sleeping Giant / Stable · Scale, The Rocket / Leading · Speed, and No label), follow-ups, and session minutes of meeting (MoM). Access is restricted to Administrators and users explicitly granted CRM access.'
   },
   {
     topic: 'sharing',
@@ -103,7 +103,7 @@ export const CRM_LABELS_MAP = {
   }
 };
 
-export const CRM_PLANS_LIST = ['Boardroom', 'QBR', 'FT 1', 'FT 2', 'FT 3', 'FT Continuity', 'Alumni'];
+export const CRM_PLANS_LIST = ['Lead', 'Boardroom', 'QBR', 'FT 1', 'FT 2', 'FT 3', 'FT Continuity', 'Alumni'];
 
 /**
  * Normalizes input string to a valid CRM label key ('bleeding', 'slipping', 'stable', 'leading', 'none')
@@ -279,13 +279,13 @@ function buildToolsForUser(user) {
       type: 'function',
       function: {
         name: 'crm_get_members_by_plan',
-        description: 'Query CRM members belonging to a specific membership plan: "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", or "Alumni". Call this whenever user asks how many people or members are in a plan.',
+        description: 'Query CRM members belonging to a specific pipeline stage: "Lead", "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", or "Alumni". Call this whenever user asks how many people or members are in a plan.',
         parameters: {
           type: 'object',
           properties: {
             plan: {
               type: 'string',
-              description: 'The membership plan name, e.g. "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", or "Alumni"'
+              description: 'The pipeline stage name, e.g. "Lead", "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", or "Alumni"'
             }
           },
           required: ['plan']
@@ -631,6 +631,7 @@ async function executeTool(name, args, user) {
       let expired = 0;
       let alumni = 0;
       const plans = {
+        Lead: 0,
         Boardroom: 0,
         QBR: 0,
         'FT 1': 0,
@@ -1084,7 +1085,7 @@ export function getCrmPlanFromContext(messages = [], userMessage = '') {
       if (text.includes(p.toLowerCase())) return p;
     }
   }
-  return 'Boardroom';
+  return 'Lead';
 }
 
 /**
@@ -1143,6 +1144,7 @@ export async function getLiveWorkspaceSnapshot(user, hasCrmAccess, isAdmin) {
         };
 
         const plansBreakdown = {
+          Lead: 0,
           Boardroom: 0,
           QBR: 0,
           'FT 1': 0,

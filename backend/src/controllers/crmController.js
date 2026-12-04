@@ -2,7 +2,7 @@ import { CrmMember } from '../models/CrmMember.js';
 import { recordLog } from '../services/auditLogService.js';
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-const PLANS = ["Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"];
+const PLANS = ["Lead", "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"];
 const SESSION_TYPES = ["Session", "MoM", "Review", "Call"];
 
 export function normLinkedIn(v) {
