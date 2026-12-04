@@ -35,7 +35,7 @@ export const reorderSubset = (arr, ids) => {
 };
 
 /* ---------- CRM Constants & Helpers ---------- */
-export const PLANS = ["Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"];
+export const PLANS = ["Lead", "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"];
 export const SESSION_TYPES = ["Session", "MoM", "Review", "Call"];
 
 export const LABELS = {
