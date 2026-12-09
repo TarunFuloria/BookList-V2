@@ -2,15 +2,16 @@ import { useState, useRef, useEffect } from 'react';
 import Sortable from 'sortablejs';
 import { useApp } from '../context/AppContext';
 import { authAPI, getClientPublicIp } from '../services/api';
-import { ACCENTS, uid, reorderSubset, PLANS, LABELS, crmMatches } from '../utils/constants';
+import { ACCENTS, uid, reorderSubset, PLANS, LABELS, crmMatches, ymd } from '../utils/constants';
 import {
   PlusIcon, StarIcon, GripIcon, PanelIcon, ListPlusIcon, NotePlusIcon,
   ListsIcon, NotesIcon, GearIcon, SunIcon, MoonIcon, MonitorIcon,
-  LogoutIcon, ShieldIcon, CameraIcon, EyeIcon, UsersIcon, CrmIcon, JournalIcon, ArchetypeIcon, MailIcon,
+  LogoutIcon, ShieldIcon, CameraIcon, EyeIcon, UsersIcon, CrmIcon, JournalIcon, HabitIcon, ArchetypeIcon, MailIcon,
   KeyIcon, PinIcon, XIcon, CheckIcon, SmartphoneIcon, DevicesIcon, SpinnerIcon, BellIcon,
   BookmarkIcon
 } from './Icons';
 import { mmdd, today0, jHas, moodName } from './JournalView';
+import { hbMonday, hbAdd, hbDue, hbDone, hbStats, hbStreak } from '../utils/habits';
 import { OnlinePresenceModal } from './OnlinePresenceModal';
 import { SessionsSkeleton } from './Skeletons';
 import { NotificationNavButton } from './NotificationCenter';
@@ -35,6 +36,7 @@ export const Sidebar = () => {
     crmMembers, crmFilter, setCrmFilter, isCrmAllowed,
     journalYears, journalViewMode, setJournalViewMode, setJournalCenter, setJournalMonth,
     bookmarks, saveBookmarks, createBookmarkPage,
+    habitsData, addHabit, reorderHabits, setHabitEditId,
     navigate, openPrivacyPolicy, foldMode,
     sidebarWidth, setSidebarWidth, setSidebarWidthState,
     onlineUsers, isWsConnected
@@ -1236,6 +1238,140 @@ export const Sidebar = () => {
     );
   };
 
+  // ----------------------------------------------------
+  // HABITS SIDEBAR
+  // ----------------------------------------------------
+  const [newSideHabitName, setNewSideHabitName] = useState('');
+  const hbSideListRef = useRef(null);
+  const hbSideInputRef = useRef(null);
+
+  useEffect(() => {
+    if (board.tab !== 'habits' || !hbSideListRef.current || (habitsData?.habits?.length || 0) <= 1) return;
+    const sortable = Sortable.create(hbSideListRef.current, {
+      animation: 160,
+      handle: '.grip',
+      ghostClass: 'sortable-ghost',
+      chosenClass: 'sortable-chosen',
+      dragClass: 'sortable-drag',
+      onEnd: (evt) => {
+        const { oldIndex, newIndex, from } = evt;
+        if (oldIndex === newIndex) return;
+        const ids = Array.from(from.children).map(c => c.dataset.id).filter(Boolean);
+        const item = evt.item;
+        const targetNode = from.children[oldIndex > newIndex ? oldIndex + 1 : oldIndex];
+        from.insertBefore(item, targetNode || null);
+        reorderHabits(ids);
+      }
+    });
+    return () => {
+      try { sortable.destroy(); } catch {}
+    };
+  }, [board.tab, habitsData?.habits?.length, reorderHabits]);
+
+  const handleCreateSideHabit = (e) => {
+    e.preventDefault();
+    if (!addHabit(newSideHabitName)) {
+      hbSideInputRef.current?.focus();
+      return;
+    }
+    setNewSideHabitName('');
+    hbSideInputRef.current?.focus();
+  };
+
+  const renderHabitsSide = () => {
+    if (!habitsData) {
+      return <p className="side-empty">Loading your habits…</p>;
+    }
+    const m = hbMonday(0);
+    const t = today0();
+    const st = hbStats(habitsData, m);
+    const habits = habitsData.habits || [];
+
+    return (
+      <>
+        <button
+          type="button"
+          className="crm-filter active"
+          onClick={() => {
+            setUi(prev => ({ ...prev, viewing: true, drawer: false }));
+            if (window.innerWidth <= 960) {
+              navigate('/habits', { state: { modalView: true } });
+            }
+          }}
+        >
+          <span className="hb-em"><HabitIcon /></span>
+          <span className="list-name">Weekly dashboard</span>
+          <span className="count">{st.pct == null ? '' : `${st.pct}%`}</span>
+        </button>
+
+        <div className="sec-label">Habits</div>
+        <div className="group" id="hbSideList" ref={hbSideListRef}>
+          {habits.length > 0 ? habits.map((h) => {
+            const s = hbStreak(habitsData, h);
+            let dueWk = 0;
+            let doneWk = 0;
+            for (let i = 0; i < 7; i++) {
+              const d = hbAdd(m, i);
+              if (d <= t && hbDue(h, d)) {
+                dueWk++;
+                if (hbDone(habitsData, h, ymd(d))) doneWk++;
+              }
+            }
+            return (
+              <div key={h.id} className="list-row hb-side-row" data-id={h.id}>
+                <span className="grip" aria-hidden="true" title="Drag to reorder">
+                  <GripIcon />
+                </span>
+                <button
+                  type="button"
+                  className="list-open"
+                  title="Edit habit"
+                  onClick={() => {
+                    if (window.matchMedia('(max-width:760px)').matches) {
+                      setUi(prev => ({ ...prev, viewing: true, drawer: false }));
+                      navigate('/habits', { state: { modalView: true } });
+                    } else {
+                      setHabitEditId(h.id);
+                    }
+                  }}
+                >
+                  <span className="hb-em">{h.emoji}</span>
+                  <span className="list-name">{h.name}</span>
+                  <span className="count">
+                    {s > 1 && (
+                      <>
+                        <span className="hb-streak" title={`${s}-day streak`}>🔥{s}</span>{' '}
+                      </>
+                    )}
+                    {doneWk}/{dueWk}
+                  </span>
+                </button>
+              </div>
+            );
+          }) : (
+            <p className="side-empty">No habits yet. Add your first one below.</p>
+          )}
+        </div>
+
+        <form className="bm-newpage" id="hbNewSide" onSubmit={handleCreateSideHabit} autoComplete="off">
+          <input
+            ref={hbSideInputRef}
+            className="input"
+            id="hbNewSideName"
+            placeholder="New habit"
+            maxLength={60}
+            aria-label="New habit name"
+            value={newSideHabitName}
+            onChange={(e) => setNewSideHabitName(e.target.value)}
+          />
+          <button className="send" type="submit" aria-label="Add habit">
+            <PlusIcon />
+          </button>
+        </form>
+      </>
+    );
+  };
+
   // Collapsed rail view (not used on dual-screen Surface Duo, where Screen 1 is dedicated to sidebar)
   if (collapsed && foldMode !== 'dual-vertical') {
     return (
@@ -1310,6 +1446,19 @@ export const Sidebar = () => {
           }}
         >
           <JournalIcon />
+        </button>
+        <button
+          type="button"
+          className={`hbtn ${board.tab === 'habits' && !ui.admin ? 'on' : ''}`}
+          title="Habits"
+          aria-label="Habits"
+          onClick={() => {
+            updateBoard({ tab: 'habits' });
+            setUi(prev => ({ ...prev, admin: false }));
+            navigate('/habits', { replace: true });
+          }}
+        >
+          <HabitIcon />
         </button>
         <button
           type="button"
@@ -1465,12 +1614,18 @@ export const Sidebar = () => {
           </form>
         )}
 
-        <div className={`tabs ${isCrmAllowed ? 'five' : 'four'}`} role="tablist">
+        <div
+          className={`tabs ${isCrmAllowed ? 'five six' : 'five'}`}
+          role="tablist"
+          style={{ gridTemplateColumns: `repeat(${isCrmAllowed ? 6 : 5}, minmax(0, 1fr))` }}
+        >
           <button
             type="button"
             className={`tab ${board.tab === 'lists' && !ui.admin ? 'on' : ''}`}
             role="tab"
             aria-selected={board.tab === 'lists' && !ui.admin}
+            title="Lists"
+            aria-label="Lists"
             onClick={() => {
               updateBoard({ tab: 'lists' });
               setUi(prev => ({ ...prev, admin: false, adding: false }));
@@ -1485,6 +1640,8 @@ export const Sidebar = () => {
             className={`tab ${board.tab === 'notes' && !ui.admin ? 'on' : ''}`}
             role="tab"
             aria-selected={board.tab === 'notes' && !ui.admin}
+            title="Notes"
+            aria-label="Notes"
             onClick={() => {
               updateBoard({ tab: 'notes' });
               setUi(prev => ({ ...prev, admin: false, adding: false }));
@@ -1511,6 +1668,21 @@ export const Sidebar = () => {
           </button>
           <button
             type="button"
+            className={`tab ${board.tab === 'habits' && !ui.admin ? 'on' : ''}`}
+            role="tab"
+            aria-selected={board.tab === 'habits' && !ui.admin}
+            onClick={() => {
+              updateBoard({ tab: 'habits' });
+              setUi(prev => ({ ...prev, admin: false, adding: false }));
+              navigate('/habits', { replace: true });
+            }}
+            title="Habits"
+            aria-label="Habits"
+          >
+            <HabitIcon />
+          </button>
+          <button
+            type="button"
             className={`tab ${board.tab === 'bookmarks' && !ui.admin ? 'on' : ''}`}
             role="tab"
             aria-selected={board.tab === 'bookmarks' && !ui.admin}
@@ -1531,6 +1703,8 @@ export const Sidebar = () => {
               className={`tab ${board.tab === 'crm' && !ui.admin ? 'on' : ''}`}
               role="tab"
               aria-selected={board.tab === 'crm' && !ui.admin}
+              title="CRM"
+              aria-label="CRM"
               onClick={() => {
                 updateBoard({ tab: 'crm' });
                 setUi(prev => ({ ...prev, admin: false, adding: false }));
@@ -1549,6 +1723,8 @@ export const Sidebar = () => {
           ? renderCrmSide()
           : board.tab === 'journal'
           ? renderJournalSide()
+          : board.tab === 'habits'
+          ? renderHabitsSide()
           : board.tab === 'bookmarks'
           ? renderBookmarksSide()
           : board.tab === 'lists'

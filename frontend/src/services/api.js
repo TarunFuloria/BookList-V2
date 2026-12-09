@@ -462,4 +462,16 @@ export const commentsAPI = {
   getCommentCounts: () => request('/lists/comments/counts')
 };
 
+export const habitsAPI = {
+  getHabits: () => request('/habits'),
+  saveHabits: (data) => request('/habits', {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+  toggleHabit: (habitId, day) => request('/habits/toggle', {
+    method: 'POST',
+    body: JSON.stringify({ habitId, day })
+  })
+};
+
 

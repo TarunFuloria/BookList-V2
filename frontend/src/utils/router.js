@@ -47,6 +47,9 @@ export function parseRoute() {
   if (clean === '/journal') {
     return { name: 'journal', pathname: '/journal', search: window.location.search };
   }
+  if (clean === '/habits') {
+    return { name: 'habits', pathname: '/habits', search: window.location.search };
+  }
   if (clean === '/lists') {
     return { name: 'lists', pathname: '/lists', search: window.location.search };
   }

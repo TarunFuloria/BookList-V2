@@ -4,6 +4,7 @@ import { List } from '../models/List.js';
 import { Note } from '../models/Note.js';
 import { Config } from '../models/Config.js';
 import { Share } from '../models/Share.js';
+import { Habit } from '../models/Habit.js';
 import { ResetRequest } from '../models/ResetRequest.js';
 import { Session } from '../models/Session.js';
 import {
@@ -306,6 +307,7 @@ export const deleteUser = async (req, res) => {
     await List.deleteMany({ userId: user._id });
     await Note.deleteMany({ userId: user._id });
     await Share.deleteMany({ ownerId: user._id });
+    await Habit.deleteMany({ userId: user._id });
     await User.deleteOne({ _id: user._id });
 
     await recordLog({

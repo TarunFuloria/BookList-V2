@@ -422,7 +422,7 @@ export const updateProfile = async (req, res) => {
     }
     if (activeId !== undefined) user.activeId = activeId;
     if (activeNoteId !== undefined) user.activeNoteId = activeNoteId;
-    if (tab && ['lists', 'notes', 'crm', 'journal', 'bookmarks'].includes(tab)) user.tab = tab;
+    if (tab && ['lists', 'notes', 'crm', 'journal', 'habits', 'bookmarks'].includes(tab)) user.tab = tab;
 
     await user.save();
 

@@ -6,6 +6,8 @@ import { NoteView } from './components/NoteView';
 import { CrmView } from './components/CrmView';
 import { CrmModal } from './components/CrmModal';
 import { JournalView } from './components/JournalView';
+import { HabitsView } from './components/HabitsView';
+import { HabitEditModal } from './components/HabitEditModal';
 import { BookmarksView } from './components/BookmarksView';
 import { AdminPanel } from './components/AdminPanel';
 import { Login } from './components/Login';
@@ -118,6 +120,8 @@ const Shell = () => {
           <CrmView />
         ) : board.tab === 'journal' ? (
           <JournalView />
+        ) : board.tab === 'habits' ? (
+          <HabitsView />
         ) : board.tab === 'bookmarks' ? (
           <BookmarksView />
         ) : board.tab === 'lists' ? (
@@ -127,6 +131,7 @@ const Shell = () => {
         )}
       </main>
       <CrmModal />
+      <HabitEditModal />
       <PrivacyModal />
       <NotificationCenter />
       <AIBuddy />

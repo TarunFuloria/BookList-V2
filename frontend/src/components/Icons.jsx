@@ -515,6 +515,13 @@ export const JournalIcon = ({ size = 22, className = '' }) => (
   </svg>
 );
 
+export const HabitIcon = ({ size = 22, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M8.3 12.3l2.6 2.6 5-5.3" />
+  </svg>
+);
+
 export const SmileIcon = ({ size = 20, className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <circle cx="12" cy="12" r="9"/>

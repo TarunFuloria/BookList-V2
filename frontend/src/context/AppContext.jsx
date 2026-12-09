@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { ACCENTS, starterBoard, PLANS, ymd, today0, uid } from '../utils/constants';
-import { authAPI, boardAPI, notesAPI, sharesAPI, crmAPI, journalAPI, bookmarksAPI, notificationAPI, setToken, getToken } from '../services/api';
+import { authAPI, boardAPI, notesAPI, sharesAPI, crmAPI, journalAPI, bookmarksAPI, habitsAPI, notificationAPI, setToken, getToken } from '../services/api';
 import { parseRoute, navigate as routerNavigate } from '../utils/router';
 import { starterBookmarks, normBookmarks, BM_COLORS, parseLinks, normUrl, autoTitle } from '../utils/bookmarks';
+import { hbNorm, parseHabitInput } from '../utils/habits';
 
 const shrinkImage = (file, maxSide = 1400, quality = 0.82) => {
   return new Promise((resolve, reject) => {
@@ -59,6 +60,8 @@ const normalizeBoard = (b) => {
     res.tab = 'crm';
   } else if (res.tab === 'journal') {
     res.tab = 'journal';
+  } else if (res.tab === 'habits') {
+    res.tab = 'habits';
   } else if (res.tab === 'bookmarks') {
     res.tab = 'bookmarks';
   } else {
@@ -318,7 +321,7 @@ export const AppProvider = ({ children }) => {
   }, [session, refreshUnreadNotifCount]);
 
   useEffect(() => {
-    if (['lists', 'notes', 'crm', 'journal', 'bookmarks'].includes(route.name)) {
+    if (['lists', 'notes', 'crm', 'journal', 'habits', 'bookmarks'].includes(route.name)) {
       lastWorkspaceTabRef.current = route.name;
     }
   }, [route.name]);
@@ -360,6 +363,9 @@ export const AppProvider = ({ children }) => {
       setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'journal') {
       setBoardState(prev => prev.tab !== 'journal' ? { ...prev, tab: 'journal' } : prev);
+      setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
+    } else if (route.name === 'habits') {
+      setBoardState(prev => prev.tab !== 'habits' ? { ...prev, tab: 'habits' } : prev);
       setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'bookmarks') {
       setBoardState(prev => prev.tab !== 'bookmarks' ? { ...prev, tab: 'bookmarks' } : prev);
@@ -1070,6 +1076,208 @@ export const AppProvider = ({ children }) => {
       loadBookmarks();
     }
   }, [session, loadBookmarks]);
+
+  // ----------------------------------------------------
+  // HABITS STATE & ACTIONS (daily tick + Mon-Sun dashboard)
+  // ----------------------------------------------------
+  const getHabitsStorageKey = useCallback((sess = session) => {
+    const userKey = sess ? (sess.username || sess.key || sess.id || 'default') : 'anon';
+    return `listbook:hb:${userKey}`;
+  }, [session]);
+
+  const [habitsData, setHabitsDataState] = useState(() => {
+    try {
+      const userKey = session ? (session.username || session.key || session.id || 'default') : 'anon';
+      const saved = localStorage.getItem(`listbook:hb:${userKey}`);
+      return saved ? hbNorm(JSON.parse(saved)) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [habitsLoading, setHabitsLoading] = useState(false);
+  const [habitsFailed, setHabitsFailed] = useState(false);
+  const [habitsWeek, setHabitsWeek] = useState(0);
+  const [habitEditId, setHabitEditId] = useState(null);
+  const habitsSaveTimerRef = useRef(null);
+  const pendingHabitsRef = useRef(null);
+  const habitsFailedRef = useRef(false);
+
+  useEffect(() => {
+    habitsFailedRef.current = habitsFailed;
+  }, [habitsFailed]);
+
+  const flushHabitsNow = useCallback(async (overrideData = null) => {
+    clearTimeout(habitsSaveTimerRef.current);
+    habitsSaveTimerRef.current = null;
+    const payload = overrideData || pendingHabitsRef.current;
+    pendingHabitsRef.current = null;
+    if (!payload) return;
+
+    try {
+      localStorage.setItem(getHabitsStorageKey(), JSON.stringify(payload));
+    } catch {}
+
+    if (!getToken()) return;
+    if (habitsFailedRef.current) {
+      showToast("Habits didn't load, so changes aren't being saved. Reload to try again.", 4000);
+      return;
+    }
+
+    try {
+      await habitsAPI.saveHabits(payload);
+    } catch (err) {
+      console.error('Failed to save habits:', err);
+      showToast("Couldn't save your habits. Check your connection and try again.", 4000);
+    }
+  }, [getHabitsStorageKey, showToast]);
+
+  const saveHabits = useCallback((updaterOrData) => {
+    setHabitsDataState(prev => {
+      const base = prev || hbNorm({});
+      const nextRaw = typeof updaterOrData === 'function' ? updaterOrData(base) : updaterOrData;
+      const normalized = hbNorm(nextRaw);
+
+      try {
+        localStorage.setItem(getHabitsStorageKey(), JSON.stringify(normalized));
+      } catch {}
+
+      pendingHabitsRef.current = normalized;
+      clearTimeout(habitsSaveTimerRef.current);
+      habitsSaveTimerRef.current = setTimeout(() => {
+        flushHabitsNow(normalized);
+      }, 400);
+
+      return normalized;
+    });
+  }, [getHabitsStorageKey, flushHabitsNow]);
+
+  const loadHabits = useCallback(async () => {
+    if (!getToken()) {
+      setHabitsDataState(prev => prev || hbNorm({}));
+      return;
+    }
+    setHabitsLoading(true);
+    try {
+      const res = await habitsAPI.getHabits();
+      if (res && res.data) {
+        const normalized = hbNorm(res.data);
+        setHabitsDataState(normalized);
+        setHabitsFailed(false);
+        habitsFailedRef.current = false;
+        try {
+          localStorage.setItem(getHabitsStorageKey(), JSON.stringify(normalized));
+        } catch {}
+      }
+    } catch (err) {
+      console.error('loadHabits error:', err);
+      setHabitsFailed(true);
+      habitsFailedRef.current = true;
+      setHabitsDataState(prev => prev || hbNorm({}));
+      showToast("Couldn't load your habits. Check your connection.", 4000);
+    } finally {
+      setHabitsLoading(false);
+    }
+  }, [getHabitsStorageKey, showToast]);
+
+  useEffect(() => {
+    if (session) {
+      loadHabits();
+    }
+  }, [session, loadHabits]);
+
+  useEffect(() => {
+    const handleUnload = () => {
+      if (pendingHabitsRef.current) flushHabitsNow();
+    };
+    const handleVis = () => {
+      if (document.hidden && pendingHabitsRef.current) flushHabitsNow();
+    };
+    window.addEventListener('beforeunload', handleUnload);
+    document.addEventListener('visibilitychange', handleVis);
+    return () => {
+      window.removeEventListener('beforeunload', handleUnload);
+      document.removeEventListener('visibilitychange', handleVis);
+    };
+  }, [flushHabitsNow]);
+
+  const addHabit = useCallback((rawName) => {
+    const item = parseHabitInput(rawName);
+    if (!item) return false;
+    if ((habitsData?.habits?.length || 0) >= 60) {
+      showToast('You can track up to 60 habits.');
+      return false;
+    }
+    saveHabits(prev => ({
+      ...prev,
+      habits: [...(prev.habits || []), item]
+    }));
+    return true;
+  }, [habitsData, saveHabits, showToast]);
+
+  const updateHabit = useCallback((id, updates) => {
+    saveHabits(prev => ({
+      ...prev,
+      habits: (prev.habits || []).map(h => h.id === id ? { ...h, ...updates } : h)
+    }));
+  }, [saveHabits]);
+
+  const deleteHabit = useCallback((id) => {
+    const current = habitsData || hbNorm({});
+    const idx = current.habits.findIndex(h => h.id === id);
+    if (idx < 0) return;
+    const deletedHabit = current.habits[idx];
+    const deletedLogDays = {};
+    for (const [dayKey, arr] of Object.entries(current.log || {})) {
+      if (Array.isArray(arr) && arr.includes(id)) {
+        deletedLogDays[dayKey] = true;
+      }
+    }
+
+    saveHabits(prev => ({
+      ...prev,
+      habits: (prev.habits || []).filter(h => h.id !== id)
+    }));
+
+    showUndoToast(`Habit “${deletedHabit.name}” deleted.`, () => {
+      saveHabits(prev => {
+        const nextHabits = [...(prev.habits || [])];
+        nextHabits.splice(Math.min(idx, nextHabits.length), 0, deletedHabit);
+        const nextLog = { ...(prev.log || {}) };
+        for (const dayKey of Object.keys(deletedLogDays)) {
+          const arr = nextLog[dayKey] || [];
+          if (!arr.includes(deletedHabit.id)) {
+            nextLog[dayKey] = [...arr, deletedHabit.id];
+          }
+        }
+        return { ...prev, habits: nextHabits, log: nextLog };
+      });
+    });
+  }, [habitsData, saveHabits, showUndoToast]);
+
+  const toggleHabitTick = useCallback((habitId, day) => {
+    saveHabits(prev => {
+      const nextLog = { ...(prev.log || {}) };
+      const arr = [...(nextLog[day] || [])];
+      const idx = arr.indexOf(habitId);
+      if (idx >= 0) arr.splice(idx, 1);
+      else arr.push(habitId);
+      if (arr.length > 0) nextLog[day] = arr;
+      else delete nextLog[day];
+      return { ...prev, log: nextLog };
+    });
+  }, [saveHabits]);
+
+  const reorderHabits = useCallback((orderedIds) => {
+    saveHabits(prev => {
+      const orderMap = new Map(orderedIds.map((id, i) => [id, i]));
+      const nextHabits = [...(prev.habits || [])].sort((a, b) => {
+        const ia = orderMap.has(a.id) ? orderMap.get(a.id) : 9999;
+        const ib = orderMap.has(b.id) ? orderMap.get(b.id) : 9999;
+        return ia - ib;
+      });
+      return { ...prev, habits: nextHabits };
+    });
+  }, [saveHabits]);
 
   useEffect(() => {
     if (route.name === 'bookmarkShare' && route.sid) {
@@ -2183,6 +2391,15 @@ export const AppProvider = ({ children }) => {
     });
     setPhotoState(null);
     noteCacheRef.current = {};
+    clearTimeout(habitsSaveTimerRef.current);
+    habitsSaveTimerRef.current = null;
+    pendingHabitsRef.current = null;
+    setHabitsDataState(null);
+    setHabitsLoading(false);
+    setHabitsFailed(false);
+    habitsFailedRef.current = false;
+    setHabitsWeek(0);
+    setHabitEditId(null);
     navigate('/login', { replace: true });
     if (msg) showToast(msg);
   }, [showToast, navigate]);
@@ -2265,6 +2482,19 @@ export const AppProvider = ({ children }) => {
       deleteBookmarkLink,
       updateBookmarkLink,
       moveBookmarkWidget,
+      habitsData,
+      habitsLoading,
+      habitsFailed,
+      habitsWeek,
+      setHabitsWeek,
+      habitEditId,
+      setHabitEditId,
+      loadHabits,
+      addHabit,
+      updateHabit,
+      deleteHabit,
+      toggleHabitTick,
+      reorderHabits,
       privacyModal,
       openPrivacyPolicy,
       closePrivacyPolicy,

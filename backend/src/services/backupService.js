@@ -5,6 +5,7 @@ import { Note } from '../models/Note.js';
 import { CrmMember } from '../models/CrmMember.js';
 import { User } from '../models/User.js';
 import { JournalYear } from '../models/Journal.js';
+import { Habit } from '../models/Habit.js';
 import { recordLog } from './auditLogService.js';
 
 let autoBackupTimer = null;
@@ -21,6 +22,7 @@ export const createBackup = async ({
     const crmMembers = await CrmMember.find({}).lean();
     const users = await User.find({}).lean();
     const journalYears = await JournalYear.find({}).lean();
+    const habits = await Habit.find({}).lean();
     const config = await Config.findOne({ key: 'app' }).lean();
 
     const backupPayload = {
@@ -33,6 +35,7 @@ export const createBackup = async ({
         crmMembers,
         users,
         journalYears,
+        habits,
         config
       }
     };
@@ -193,6 +196,19 @@ export const restoreBackup = async (id, adminUser) => {
           return doc;
         });
         await JournalYear.insertMany(cleanJournals);
+      }
+    }
+
+    // Restore Habits
+    if (Array.isArray(payload.habits)) {
+      await Habit.deleteMany({});
+      if (payload.habits.length > 0) {
+        const cleanHabits = payload.habits.map(h => {
+          const doc = { ...h };
+          delete doc._id;
+          return doc;
+        });
+        await Habit.insertMany(cleanHabits);
       }
     }
 

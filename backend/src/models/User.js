@@ -84,7 +84,7 @@ const userSchema = new mongoose.Schema({
   },
   tab: {
     type: String,
-    enum: ['lists', 'notes', 'crm', 'journal', 'bookmarks'],
+    enum: ['lists', 'notes', 'crm', 'journal', 'habits', 'bookmarks'],
     default: 'lists'
   },
   lastSeen: {

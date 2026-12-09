@@ -20,7 +20,7 @@ export const moodName = (emoji) => {
   return found ? found[1] : '';
 };
 
-export const PLANS = ["Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"];
+export const PLANS = ["Lead", "Boardroom", "QBR", "FT 1", "FT 2", "FT 3", "FT Continuity", "Alumni"];
 export const SESSION_TYPES = ["Session", "MoM", "Review", "Call"];
 
 export const LABELS = {
