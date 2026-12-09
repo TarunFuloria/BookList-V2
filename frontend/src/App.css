@@ -5712,6 +5712,8 @@ body.modal-open{overflow:hidden}
 .hb-dh.today small { color: inherit; opacity: .75; }
 .hb-name { display: flex; align-items: center; gap: 10px; padding: 0 14px; text-align: left; min-height: 58px; border-radius: 0; width: 100%; }
 .hb-name:hover { background: var(--soft); }
+.hb-grip { width: 20px; height: 34px; flex: none; }
+.hb-grip svg { width: 14px; height: 14px; }
 .hb-em { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent); font-size: 1.15rem; flex: none; }
 .hb-nm { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
 .hb-nm b { font-weight: 600; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import Sortable from 'sortablejs';
 import { useApp } from '../context/AppContext';
 import { ymd, today0 } from '../utils/constants';
 import {
@@ -11,7 +12,7 @@ import {
   hbStreak,
   hbFmtRange
 } from '../utils/habits';
-import { BackIcon, CheckIcon, PlusIcon } from './Icons';
+import { BackIcon, CheckIcon, PlusIcon, GripIcon } from './Icons';
 
 export const HabitsView = () => {
   const {
@@ -21,11 +22,36 @@ export const HabitsView = () => {
     setHabitEditId,
     addHabit,
     toggleHabitTick,
+    reorderHabits,
     setUi
   } = useApp();
 
   const [newHabitName, setNewHabitName] = useState('');
   const mainInputRef = useRef(null);
+  const hbTableRef = useRef(null);
+  const habitsCount = habitsData?.habits?.length || 0;
+
+  // Drag to reorder habit rows
+  useEffect(() => {
+    if (!hbTableRef.current || habitsCount <= 1) return;
+    const sortable = Sortable.create(hbTableRef.current, {
+      animation: 160,
+      handle: '.hb-grip',
+      draggable: '.hb-tr.hb-data',
+      ghostClass: 'sortable-ghost',
+      chosenClass: 'sortable-chosen',
+      dragClass: 'sortable-drag',
+      onEnd: () => {
+        const ids = Array.from(hbTableRef.current.querySelectorAll('.hb-tr.hb-data'))
+          .map(c => c.dataset.id)
+          .filter(Boolean);
+        reorderHabits(ids);
+      }
+    });
+    return () => {
+      try { sortable.destroy(); } catch {}
+    };
+  }, [habitsCount, reorderHabits]);
 
   const handleBack = () => {
     if (window.history.state?.modalView) {
@@ -239,7 +265,7 @@ export const HabitsView = () => {
             </div>
           </div>
 
-          <div className="hb-table" role="table" aria-label="Habits this week">
+          <div className="hb-table" role="table" aria-label="Habits this week" ref={hbTableRef}>
             <div className="hb-tr hb-th">
               <span className="hb-foot-l">Habit</span>
               {st.days.map((d, i) => (
@@ -288,13 +314,19 @@ export const HabitsView = () => {
               const p = due ? Math.round((done / due) * 100) : 0;
 
               return (
-                <div className="hb-tr" key={h.id}>
+                <div className="hb-tr hb-data" key={h.id} data-id={h.id}>
                   <button
                     type="button"
                     className="hb-name"
                     title="Edit habit"
-                    onClick={() => setHabitEditId(h.id)}
+                    onClick={(e) => {
+                      if (e.target.closest('.hb-grip')) return;
+                      setHabitEditId(h.id);
+                    }}
                   >
+                    <span className="grip hb-grip" aria-hidden="true" title="Drag to reorder">
+                      <GripIcon />
+                    </span>
                     <span className="hb-em">{h.emoji}</span>
                     <span className="hb-nm">
                       <b>{h.name}</b>
