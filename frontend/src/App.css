@@ -1374,6 +1374,18 @@ body.is-resizing-sidebar,body.is-resizing-sidebar *{cursor:col-resize!important;
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);animation:toastIn .22s cubic-bezier(0.16,1,0.3,1);transition:transform .2s ease,opacity .2s ease;background:var(--ink);color:var(--bg);padding:14px 18px;border-radius:14px;font-size:1rem;max-width:min(520px,calc(100% - 32px));z-index:20;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 
 /* ---------- Public Reader View ---------- */
+html.public-document,
+html:has(body.public-document),
+html:has(.pub-page) {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: auto !important;
+}
+
 body.public-document,
 body:has(.pub-page) {
   position: static !important;
@@ -1381,20 +1393,21 @@ body:has(.pub-page) {
   height: auto !important;
   max-height: none !important;
   min-height: 100% !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: auto;
+  overflow: visible !important;
+  overscroll-behavior: auto !important;
 }
 
 body.public-document #root,
 body:has(.pub-page) #root {
   height: auto !important;
+  max-height: none !important;
   min-height: 100% !important;
+  overflow: visible !important;
 }
 
 .pub-page {
   min-height: 100vh;
+  min-height: 100dvh;
   height: auto;
   overflow-y: visible;
   background: var(--bg);
@@ -1403,8 +1416,8 @@ body:has(.pub-page) #root {
   flex-direction: column;
 }
 
-/* Fallback if body remains locked with overflow: hidden */
-body:not(.public-document):not(:has(.pub-page)) .pub-page {
+/* Fallback if html/body remain locked with overflow: hidden */
+html:not(.public-document):not(:has(.pub-page)) body:not(.public-document):not(:has(.pub-page)) .pub-page {
   height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;

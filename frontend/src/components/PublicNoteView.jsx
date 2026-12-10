@@ -22,10 +22,12 @@ export const PublicNoteView = ({ sid, onExit }) => {
   const [shareData, setShareData] = useState(null);
   const contentRef = useRef(null);
 
-  // Enable page scrolling on body when viewing public shared document
+  // Enable page scrolling on root/body when viewing public shared document
   useEffect(() => {
+    document.documentElement.classList.add('public-document');
     document.body.classList.add('public-document');
     return () => {
+      document.documentElement.classList.remove('public-document');
       document.body.classList.remove('public-document');
     };
   }, []);
