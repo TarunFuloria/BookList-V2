@@ -161,9 +161,6 @@ export const PublicNoteView = ({ sid, onExit }) => {
   if (loading) {
     return (
       <div className="pub-page">
-        <header className="pub-nav">
-          <div className="pub-brand">My<span>Deepwork</span></div>
-        </header>
         <main className="pub-main" style={{ display: 'flex', justifyContent: 'center', paddingTop: '100px' }}>
           <p style={{ color: 'var(--muted)', fontSize: '1.2rem' }}>Loading document…</p>
         </main>
