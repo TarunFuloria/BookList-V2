@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Sortable from 'sortablejs';
 import { useApp } from '../context/AppContext';
 import { uid, reorderSubset } from '../utils/constants';
+import { getListPath, getShareListPath } from '../utils/router';
 import { sharesAPI, boardAPI, commentsAPI } from '../services/api';
 import {
   IDB,
@@ -21,7 +22,7 @@ import { TodoSkeletonList } from './Skeletons';
 import { OnlineStatusIndicator } from './OnlineStatusIndicator';
 
 export const ListView = () => {
-  const { board, updateBoard, ui, setUi, session, showToast, showUndoToast, boardLoading } = useApp();
+  const { board, updateBoard, ui, setUi, session, showToast, showUndoToast, boardLoading, navigate } = useApp();
   const [newTodoText, setNewTodoText] = useState('');
   const [editingTodoId, setEditingTodoId] = useState(null);
   const [editingText, setEditingText] = useState('');
@@ -689,6 +690,7 @@ export const ListView = () => {
               window.history.back();
             } else {
               setUi(prev => ({ ...prev, viewing: false }));
+              navigate('/lists', { replace: true });
             }
           }}>
             <BackIcon />
@@ -704,9 +706,16 @@ export const ListView = () => {
   const handleTitleChange = (e) => {
     if (ro) return;
     const val = e.target.value;
+    const updatedLists = board.lists.map(l => l.id === activeList.id ? { ...l, name: val } : l);
     updateBoard({
-      lists: board.lists.map(l => l.id === activeList.id ? { ...l, name: val } : l)
+      lists: updatedLists
     });
+    if (val.trim()) {
+      const updatedList = updatedLists.find(l => l.id === activeList.id);
+      if (updatedList) {
+        navigate(getListPath(updatedList, updatedLists), { replace: true });
+      }
+    }
     if (shareSid && canEdit) {
       sharesAPI.updateShare(shareSid, { content: { name: val, todos: activeList.todos } }).catch(() => {});
     }
@@ -886,19 +895,27 @@ export const ListView = () => {
       activeId: nextActive
     });
     setUi(prev => ({ ...prev, confirm: false, viewing: false }));
+    if (window.innerWidth > 960 && remaining[0]) {
+      navigate(getListPath(remaining[0], remaining), { replace: true });
+    } else {
+      navigate('/lists', { replace: true });
+    }
 
     if (isSharedNonOwner) {
       showToast('Removed from your lists.');
     } else {
       showUndoToast(`List “${listName}” deleted.`, () => {
+        let restoredLists = null;
         updateBoard(prev => {
           if (prev.lists.some(l => l.id === listId)) return {};
+          restoredLists = [listObj, ...prev.lists];
           return {
-            lists: [listObj, ...prev.lists],
+            lists: restoredLists,
             activeId: listId,
             tab: 'lists'
           };
         }, true);
+        navigate(getListPath(listObj, restoredLists || [listObj, ...board.lists]), { replace: true });
       });
     }
   };
@@ -1019,7 +1036,7 @@ export const ListView = () => {
           } : l)
         });
       }
-      const url = `${window.location.origin}/s/${sid}`;
+      const url = `${window.location.origin}${getShareListPath(activeList.name, sid)}`;
       await navigator.clipboard.writeText(url);
       showToast('Share link copied to clipboard.');
     } catch (err) {
@@ -1029,7 +1046,7 @@ export const ListView = () => {
   };
 
   const shareUrl = shareSid
-    ? `${window.location.origin}/s/${shareSid}`
+    ? `${window.location.origin}${getShareListPath(activeList.name, shareSid)}`
     : 'Generating link…';
 
   const renderTodoRow = (t) => {
@@ -1148,6 +1165,7 @@ export const ListView = () => {
               window.history.back();
             } else {
               setUi(prev => ({ ...prev, viewing: false }));
+              navigate('/lists', { replace: true });
             }
           }}
         >
@@ -1159,6 +1177,11 @@ export const ListView = () => {
             id="listTitle"
             value={activeList.name}
             onChange={handleTitleChange}
+            onBlur={() => {
+              if (!activeList.name.trim()) {
+                navigate(getListPath(activeList, board.lists), { replace: true });
+              }
+            }}
             aria-label="List name"
             maxLength={60}
             readOnly={ro}

@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { ACCENTS, starterBoard, PLANS, ymd, today0, uid } from '../utils/constants';
 import { authAPI, boardAPI, notesAPI, sharesAPI, crmAPI, journalAPI, bookmarksAPI, habitsAPI, notificationAPI, setToken, getToken } from '../services/api';
-import { parseRoute, navigate as routerNavigate } from '../utils/router';
+import { parseRoute, navigate as routerNavigate, getListPath, findListBySlug } from '../utils/router';
 import { starterBookmarks, normBookmarks, BM_COLORS, parseLinks, normUrl, autoTitle } from '../utils/bookmarks';
 import { hbNorm, parseHabitInput } from '../utils/habits';
 
@@ -263,10 +263,12 @@ export const AppProvider = ({ children }) => {
 
   const [ui, setUi] = useState(() => {
     // Mobile master-detail: refresh/load should show all-lists / all-notes (sidebar),
-    // not jump straight into a detail pane.
+    // unless opened directly on a specific list URL (e.g. /lists/ideas).
     const mobile = typeof window !== 'undefined' && window.innerWidth <= 960;
+    const initialRoute = parseRoute();
+    const hasDeepList = initialRoute.name === 'lists' && Boolean(initialRoute.listSlug);
     return {
-      viewing: mobile ? false : true,
+      viewing: mobile ? hasDeepList : true,
       adding: false,
       showDone: true,
       confirm: false,
@@ -283,9 +285,11 @@ export const AppProvider = ({ children }) => {
   const [route, setRoute] = useState(parseRoute);
   const lastWorkspaceTabRef = useRef('lists');
 
-  // On refresh, drop leftover modalView so mobile always lands on the master list.
+  // On refresh, drop leftover modalView so mobile lands on the master list (unless deep-linked to a list).
   useEffect(() => {
     if (typeof window === 'undefined' || window.innerWidth > 960) return;
+    const currentRoute = parseRoute();
+    if (currentRoute.name === 'lists' && currentRoute.listSlug) return;
     if (window.history.state?.modalView) {
       try {
         window.history.replaceState(null, '', window.location.pathname + window.location.search + window.location.hash);
@@ -354,9 +358,10 @@ export const AppProvider = ({ children }) => {
 
   useEffect(() => {
     const mobile = typeof window !== 'undefined' && window.innerWidth <= 960;
-    // On mobile, only open detail when history explicitly has modalView (user tapped an item).
-    // Otherwise keep the all-lists / all-notes master view.
-    const viewing = mobile ? !!window.history.state?.modalView : true;
+    // On mobile, open detail when history has modalView or when navigated directly to /lists/:slug.
+    const viewing = mobile
+      ? Boolean(window.history.state?.modalView || (route.name === 'lists' && route.listSlug))
+      : true;
 
     if (route.name === 'crm') {
       setBoardState(prev => prev.tab !== 'crm' ? { ...prev, tab: 'crm' } : prev);
@@ -371,7 +376,12 @@ export const AppProvider = ({ children }) => {
       setBoardState(prev => prev.tab !== 'bookmarks' ? { ...prev, tab: 'bookmarks' } : prev);
       setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'lists') {
-      setBoardState(prev => prev.tab !== 'lists' ? { ...prev, tab: 'lists' } : prev);
+      setBoardState(prev => {
+        const matched = route.listSlug ? findListBySlug(prev.lists, route.listSlug) : null;
+        const nextActiveId = matched ? matched.id : prev.activeId;
+        if (prev.tab === 'lists' && prev.activeId === nextActiveId) return prev;
+        return { ...prev, tab: 'lists', activeId: nextActiveId };
+      });
       setUi(prev => ({ ...prev, admin: false, viewing, drawer: false }));
     } else if (route.name === 'notes') {
       setBoardState(prev => prev.tab !== 'notes' ? { ...prev, tab: 'notes' } : prev);
@@ -379,15 +389,14 @@ export const AppProvider = ({ children }) => {
     } else if (route.name === 'admin') {
       setUi(prev => (!prev.admin || !prev.viewing) ? { ...prev, admin: true, viewing: true } : prev);
     }
-  }, [route.name]);
+  }, [route.name, route.listSlug]);
 
   const [pendingShareSid, setPendingShareSid] = useState(() => {
     try {
-      const pathname = window.location.pathname || '';
-      const mPath = /^\/s\/([a-zA-Z0-9_-]+)$/i.exec(pathname);
-      if (mPath && mPath[1] !== 'local') {
-        sessionStorage.setItem('listbook:pending_share', mPath[1]);
-        return mPath[1];
+      const parsed = parseRoute();
+      if (parsed.name === 'share' && parsed.sid && parsed.sid !== 'local') {
+        sessionStorage.setItem('listbook:pending_share', parsed.sid);
+        return parsed.sid;
       }
       const hash = window.location.hash || '';
       if (!hash || hash.startsWith('#s.local.')) {
@@ -1541,6 +1550,46 @@ export const AppProvider = ({ children }) => {
   // Board sync helpers & immediate sync
   const initialBoardLoadedRef = useRef(false);
   const [boardLoading, setBoardLoading] = useState(() => Boolean(getToken()));
+
+  // Keep /lists/:slug URL and active list in sync (including after async board load & direct URL navigation)
+  useEffect(() => {
+    if (!session || route.name !== 'lists' || ui.admin) return;
+
+    if (route.listSlug) {
+      const matched = findListBySlug(board.lists, route.listSlug);
+      if (matched) {
+        if (board.activeId !== matched.id || board.tab !== 'lists') {
+          setBoardState(prev => {
+            const curMatch = findListBySlug(prev.lists, route.listSlug);
+            if (!curMatch) return prev;
+            if (prev.activeId === curMatch.id && prev.tab === 'lists') return prev;
+            return { ...prev, tab: 'lists', activeId: curMatch.id };
+          });
+        }
+        return;
+      }
+
+      if (boardLoading || (getToken() && !initialBoardLoadedRef.current)) return;
+      if (typeof document !== 'undefined' && document.activeElement?.id === 'listTitle') return;
+
+      const fallback = board.lists.find(l => l.id === board.activeId) || board.lists[0];
+      const targetPath = fallback ? getListPath(fallback, board.lists) : '/lists';
+      if (window.location.pathname !== targetPath) {
+        navigate(targetPath, { replace: true });
+      }
+      return;
+    }
+
+    if (typeof window !== 'undefined' && window.innerWidth > 960 && !boardLoading && board.lists.length > 0) {
+      const activeList = board.lists.find(l => l.id === board.activeId) || board.lists[0];
+      if (activeList) {
+        const targetPath = getListPath(activeList, board.lists);
+        if (window.location.pathname !== targetPath) {
+          navigate(targetPath, { replace: true });
+        }
+      }
+    }
+  }, [session, route.name, route.listSlug, board.lists, board.activeId, board.tab, boardLoading, ui.admin, navigate]);
   const boardSyncTimer = useRef(null);
   const pendingBoardSyncRef = useRef(null);
 

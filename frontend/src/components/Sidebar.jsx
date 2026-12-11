@@ -3,6 +3,7 @@ import Sortable from 'sortablejs';
 import { useApp } from '../context/AppContext';
 import { authAPI, getClientPublicIp } from '../services/api';
 import { ACCENTS, uid, reorderSubset, PLANS, LABELS, crmMatches, ymd } from '../utils/constants';
+import { getListPath } from '../utils/router';
 import {
   PlusIcon, StarIcon, GripIcon, PanelIcon, ListPlusIcon, NotePlusIcon,
   ListsIcon, NotesIcon, GearIcon, SunIcon, MoonIcon, MonitorIcon,
@@ -411,15 +412,16 @@ export const Sidebar = () => {
       return;
     }
     const newList = { id: uid(), name, starred: false, todos: [] };
+    const nextLists = [...board.lists, newList];
     updateBoard({
-      lists: [...board.lists, newList],
+      lists: nextLists,
       activeId: newList.id,
       tab: 'lists'
     });
     setNewListName('');
     setUi(prev => ({ ...prev, adding: false, viewing: true, admin: false }));
-    navigate('/lists', {
-      replace: window.innerWidth > 960,
+    navigate(getListPath(newList, nextLists), {
+      replace: false,
       state: window.innerWidth <= 960 ? { modalView: true } : undefined
     });
   };
@@ -579,10 +581,10 @@ export const Sidebar = () => {
               tab: isList ? 'lists' : 'notes'
             });
             setUi(prev => ({ ...prev, viewing: true, drawer: false, admin: false, confirm: false, sharing: false, publishing: false }));
-            const path = isList ? '/lists' : '/notes';
+            const path = isList ? getListPath(item, board.lists) : '/notes';
             // Keep modalView in history so mobile popstate sync doesn't instantly close the detail pane
             navigate(path, {
-              replace: window.innerWidth > 960,
+              replace: isList ? false : window.innerWidth > 960,
               state: window.innerWidth <= 960 ? { modalView: true } : undefined
             });
           }}
@@ -1416,7 +1418,9 @@ export const Sidebar = () => {
           onClick={() => {
             updateBoard({ tab: 'lists' });
             setUi(prev => ({ ...prev, admin: false }));
-            navigate('/lists', { replace: true });
+            const activeListObj = board.lists.find(l => l.id === board.activeId) || board.lists[0];
+            const listPath = (window.innerWidth > 960 && activeListObj) ? getListPath(activeListObj, board.lists) : '/lists';
+            navigate(listPath, { replace: true });
           }}
         >
           <ListsIcon />
@@ -1543,7 +1547,9 @@ export const Sidebar = () => {
               onClick={() => {
                 updateBoard({ tab: 'lists' });
                 setUi(prev => ({ ...prev, adding: !prev.adding, admin: false }));
-                navigate('/lists', { replace: true });
+                const activeListObj = board.lists.find(l => l.id === board.activeId) || board.lists[0];
+                const listPath = (window.innerWidth > 960 && activeListObj) ? getListPath(activeListObj, board.lists) : '/lists';
+                navigate(listPath, { replace: true });
               }}
             >
               <ListPlusIcon />
@@ -1629,7 +1635,9 @@ export const Sidebar = () => {
             onClick={() => {
               updateBoard({ tab: 'lists' });
               setUi(prev => ({ ...prev, admin: false, adding: false }));
-              navigate('/lists', { replace: true });
+              const activeListObj = board.lists.find(l => l.id === board.activeId) || board.lists[0];
+              const listPath = (window.innerWidth > 960 && activeListObj) ? getListPath(activeListObj, board.lists) : '/lists';
+              navigate(listPath, { replace: true });
             }}
           >
             <ListsIcon />
